@@ -1,0 +1,6 @@
+# Raw drop folder for source files before running scripts/add_song.py
+songs/
+__pycache__/
+*.pyc
+*.json.tmp
+.DS_Store

@@ -1,0 +1,78 @@
+{
+  "site": {
+    "intro": "TTB?",
+    "introDuration": 1800
+  },
+  "songs": [
+    {
+      "id": "doggystyle",
+      "title": "Doggystyle",
+      "artist": "hugh & charlie",
+      "subtitle": "",
+      "release": "",
+      "visibility": "public",
+      "duration": 192.84,
+      "audio": "media/doggystyle/doggystyle.mp3",
+      "cover": "media/doggystyle/cover.jpg",
+      "thumb": "media/doggystyle/thumb.jpg",
+      "lyrics": "media/doggystyle/lyrics.md",
+      "sync": null
+    },
+    {
+      "id": "fluckboy",
+      "title": "fluckboy",
+      "artist": "hugh & haz",
+      "subtitle": "",
+      "release": "",
+      "visibility": "public",
+      "duration": 225.62,
+      "audio": "media/fluckboy/fluckboy.mp3",
+      "cover": "media/fluckboy/cover.jpg",
+      "thumb": "media/fluckboy/thumb.jpg",
+      "lyrics": "media/fluckboy/lyrics.md",
+      "sync": null
+    },
+    {
+      "id": "no-sauce",
+      "title": "no sauce",
+      "artist": "hugh & jacob",
+      "subtitle": "",
+      "release": "",
+      "visibility": "public",
+      "duration": 156.79,
+      "audio": "media/no-sauce/no-sauce.mp3",
+      "cover": "media/no-sauce/cover.jpg",
+      "thumb": "media/no-sauce/thumb.jpg",
+      "lyrics": "media/no-sauce/lyrics.md",
+      "sync": null
+    },
+    {
+      "id": "dn",
+      "title": "dn",
+      "artist": "the ttb lads",
+      "subtitle": "",
+      "release": "",
+      "visibility": "public",
+      "duration": 169.63,
+      "audio": "media/dn/dn.mp3",
+      "cover": "media/dn/cover.jpg",
+      "thumb": "media/dn/thumb.jpg",
+      "lyrics": "media/dn/lyrics.md",
+      "sync": null
+    },
+    {
+      "id": "a-hundred-little-fuckers",
+      "title": "a hundred little fuckers",
+      "artist": "hughyyy",
+      "subtitle": "",
+      "release": "",
+      "visibility": "private",
+      "duration": 181.99,
+      "audio": "media/a-hundred-little-fuckers/a-hundred-little-fuckers.mp3",
+      "cover": "media/a-hundred-little-fuckers/cover.jpg",
+      "thumb": "media/a-hundred-little-fuckers/thumb.jpg",
+      "lyrics": "media/a-hundred-little-fuckers/lyrics.md",
+      "sync": null
+    }
+  ]
+}
