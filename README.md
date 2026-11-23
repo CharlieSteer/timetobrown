@@ -15,10 +15,9 @@ scripts/
   add_song.py          interactive "add a song" tool
   serve.py             local preview server (supports /full and Range requests)
 deploy/
-  nginx/timetobrown.conf   production nginx site
-  deploy.sh                rsync site/ to the server
+  README.md            pointer only: slopfactory owns the deploy config
 docs/
-  HOSTING.md           hosting + Cloudflare brief (hand this to whoever sets up the server)
+  HOSTING.md           hosting, DNS and Cloudflare record for this site
   LYRICS.md            lyrics Markdown + sync JSON format, and how to record sync timings
 songs/                 (git-ignored) a drop folder for raw files before importing
 ```
@@ -114,8 +113,12 @@ scripts/serve.py          # http://localhost:8000/  and  /full
 
 ## Deploy
 
-See [docs/HOSTING.md](docs/HOSTING.md) for server and Cloudflare setup. After that, each deploy is:
+The site runs on the owner's existing Linode behind its Traefik edge. `slopfactory` owns the
+deployment; this repo ships content only. See [docs/HOSTING.md](docs/HOSTING.md) for the host,
+DNS and Cloudflare record, and `deploy/README.md` for why there is nothing executable here.
+
+Each content deploy, from the slopfactory checkout:
 
 ```bash
-TTB_HOST=deploy@<server-ip> deploy/deploy.sh
+./deploy/scripts/deploy-timetobrown.sh --apply
 ```
