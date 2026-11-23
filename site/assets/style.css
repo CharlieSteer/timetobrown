@@ -188,9 +188,11 @@ svg text { fill: currentColor; stroke: none; font: 700 7px var(--mono); }
   gap: clamp(24px, 4vw, 64px);
   padding: 16px var(--gutter);
 }
-.art { min-height: 0; display: grid; place-items: center; }
+/* The image is absolutely positioned so it can never grow the grid row:
+   it always fits inside the space between the header and the controls. */
+.art { position: relative; min-height: 0; min-width: 0; }
 .art img {
-  width: 100%; height: 100%; max-width: 100%; max-height: 100%;
+  position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: contain; object-position: center;
 }
 .art img.blank { visibility: hidden; }
@@ -244,7 +246,7 @@ svg text { fill: currentColor; stroke: none; font: 700 7px var(--mono); }
 /* Mobile player: art on top, lyrics below, compact controls */
 @media (max-width: 800px) {
   .stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding-top: 12px; }
-  .art img { width: auto; height: auto; max-height: 32vh; max-height: 32dvh; }
+  .art { height: min(32vh, 100vw - 2 * var(--gutter)); height: min(32dvh, 100vw - 2 * var(--gutter)); }
   .lyrics { padding: 0; text-align: center; }
   .lyrics::before, .lyrics::after { content: ""; display: block; height: 16%; }
 .lyrics.synced::before, .lyrics.synced::after, .lyrics.sync-mode::before, .lyrics.sync-mode::after { height: 50%; }
@@ -261,7 +263,7 @@ svg text { fill: currentColor; stroke: none; font: 700 7px var(--mono); }
 }
 @media (max-height: 520px) and (min-width: 600px) {
   .stage { grid-template-columns: 1fr 1fr; grid-template-rows: none; }
-  .art img { max-height: 100%; }
+  .art { height: auto; }
 }
 
 .noscript { padding: var(--gutter); color: var(--dim); }

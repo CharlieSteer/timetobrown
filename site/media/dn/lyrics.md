@@ -34,7 +34,7 @@ Deez nuts, lads, deez nuts!
 [Verse 3 — solo, group echoes]
 Harrison's in the suss chat, deepfrying a pic
 Says he's made a new channel, "Parody", for the bit
-Digby says, "Parody? What's that supposed to be?"
+Digby says, "Parody? What's that for?"
 Harrison says, "Parodeez nuts, ya mug!"
 
 [Chorus — full crew, harmonies]
@@ -47,18 +47,24 @@ Deez nuts, lads, deez nuts!
 Digby's on the World Cup, handing out cards
 Says there's a new team in the group, "Norway", going up
 Hugh says, "Norway? What's that got to do with the cup?"
-"Norway deez nuts fit in your mouth, mate!"
+"Norway deez nuts fit in your mouth, ya fug!"
 
 [Verse 5 — solo, full group stomp]
 Andre's refining a ticket, the strangest he's seen
 A stock exchange in Kenya, up on the screen
-Laurent calls out, "Kenya? What's that for, mate?"
+Laurent calls out, "Kenya? What's that about Kenya?"
 Andre says, "Kenya hold deez nuts for me?"
 
 [Bridge — half-time, spoken, all lads]
-Hugh: "New flatmate, Barry, in the pad."
-Charlie: "Barry? What's he like, mate?"
-Hugh: "Barry deez nuts in ya missus, sport!"
+Hugh: "Did you hear the new Imagine Dragons song?."
+Charlie: "I love Imagine Dragons!"
+Hugh: "Imagine draggin' deez nuts across ya face!"
+Jacob: "What's the word?"
+Harrison: "What's the word?"
+Digby: "What's the word from the TTB?"
+All: "What's the word?"
+
+[Bridge continued]
 Laurent: "New ticket, Pudding, in the sprint."
 Andre: "Pudding? What's that about?"
 Laurent: "Pudding deez nuts in your mouth!"
