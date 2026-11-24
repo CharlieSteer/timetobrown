@@ -3,6 +3,11 @@
 
   * /full and /full/ serve index.html
   * HTTP Range requests (needed for seeking in audio)
+  * the play/download counter API, backed by .dev-data/ and scripts/ttb_counts.py:
+      POST /api/play/<id>, POST /api/download/<id>  -> 204, appended to the events log
+      GET  /api/plays.json                           -> aggregated on every request
+    Inspect locally with:
+      scripts/ttb_counts.py report --state .dev-data/state.json --library site/library.json
 
 Usage: scripts/serve.py [port]   (default 8000)
 """
@@ -11,14 +16,49 @@ import http.server
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
-SITE = Path(__file__).resolve().parent.parent / "site"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ttb_counts  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
+DATA = ROOT / ".dev-data"
+EVENT = re.compile(r"^/api/(play|download)/([a-z0-9-]{1,80})$")
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=str(SITE), **kw)
+
+    def do_POST(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        if length:
+            self.rfile.read(min(length, 65536))
+        m = EVENT.match(self.path)
+        if not m:
+            self.send_error(404)
+            return
+        DATA.mkdir(exist_ok=True)
+        with open(DATA / "events.log", "a") as fh:
+            fh.write(f"{time.time():.3f} {m.group(1)} {m.group(2)}\n")
+        self.send_response(204)
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+    def do_GET(self):
+        if self.path.split("?")[0] == "/api/plays.json":
+            ttb_counts.aggregate(DATA / "events.log", DATA / "state.json",
+                                 DATA / "public" / "plays.json", SITE / "library.json")
+            body = (DATA / "public" / "plays.json").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
 
     def translate_path(self, path):
         if re.match(r"^/full/?(\?.*)?$", path):

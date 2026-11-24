@@ -7,6 +7,9 @@
   const FULL = /^\/full\/?$/.test(location.pathname);
   const SYNC_MODE = new URLSearchParams(location.search).has("sync");
   const USER_SCROLL_HOLD = 4000; // ms the lyrics stay where the user put them
+  const PLAY_THRESHOLD = 30;      // seconds listened (or half a short track) = one play
+  const STATS_URL = "/api/plays.json";
+  const STATS_REFRESH = 60000;    // ms between play-count refreshes
   const introStart = performance.now();
 
   /* ---------------------------------------------------------------- icons */
@@ -18,7 +21,8 @@
     back10: '<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.2 3.8v3.4h3.4"/><text x="12" y="14.6" text-anchor="middle">10</text>',
     fwd10: '<path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3"/><path d="M19.8 3.8v3.4h-3.4"/><text x="12" y="14.6" text-anchor="middle">10</text>',
     shuffle: '<path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21"/><path d="M3 17h3.5c1.4 0 2.4-.5 3.2-1.3M13.8 8.3C14.6 7.5 15.6 7 17 7h4"/><path d="m18.5 4.5 2.5 2.5-2.5 2.5M18.5 14.5l2.5 2.5-2.5 2.5"/>',
-    loop: '<path d="M4 11V9.5A2.5 2.5 0 0 1 6.5 7H19"/><path d="m16.5 4.5 2.5 2.5-2.5 2.5"/><path d="M20 13v1.5a2.5 2.5 0 0 1-2.5 2.5H5"/><path d="m7.5 19.5-2.5-2.5 2.5-2.5"/><text x="12" y="14.6" text-anchor="middle">1</text>',
+    loop: '<path d="M4 11V9.5A2.5 2.5 0 0 1 6.5 7H19"/><path d="m16.5 4.5 2.5 2.5-2.5 2.5"/><path d="M20 13v1.5a2.5 2.5 0 0 1-2.5 2.5H5"/><path d="m7.5 19.5-2.5-2.5 2.5-2.5"/>',
+    loop1: '<path d="M4 11V9.5A2.5 2.5 0 0 1 6.5 7H19"/><path d="m16.5 4.5 2.5 2.5-2.5 2.5"/><path d="M20 13v1.5a2.5 2.5 0 0 1-2.5 2.5H5"/><path d="m7.5 19.5-2.5-2.5 2.5-2.5"/><text x="12" y="14.6" text-anchor="middle">1</text>',
     vol: '<path class="fill" d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a7.5 7.5 0 0 1 0 11"/>',
     mute: '<path class="fill" d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>',
     download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
@@ -62,8 +66,24 @@
   let lastUserScroll = -Infinity;
   let loadToken = 0;
   let shuffle = store.get("shuffle", false);
-  let loop = store.get("loop", false);
+  // Loop mode: "all" (playlist wraps, default), "one" (repeat track), "off" (stop at the end).
+  const LOOP_MODES = ["all", "one", "off"];
+  let loopMode = LOOP_MODES.includes(store.get("loopMode")) ? store.get("loopMode") : "all";
   let syncMarks = [];      // sync-authoring mode
+
+  // Play counting: `listened` accumulates real playback time in the current pass;
+  // a pass ends when the track loads, loops, ends, or is restarted.
+  let listened = 0, lastPos = 0, passCounted = false, selfSeek = false;
+  // A pass started by -10s hitting the start: it is reported to the server like a
+  // loop, but the visitor's displayed count waits until the track really ends/loops.
+  let passDeferred = false;
+  // Server play counts + this browser's plays the server hasn't published yet.
+  let serverPlays = null;  // {id: n}, or null when the counter API isn't available
+  let statsThrough = 0;    // server time (ms) the published counts include events up to
+  let clockOffset = 0;     // server clock - local clock (ms), from the Date header
+  // [{id, at, deferred?}] with `at` in server time. Deferred plays from a previous page
+  // view are simply shown (the track they belonged to is no longer playing).
+  let pendingPlays = store.get("pendingPlays", []).map(({ id, at }) => ({ id, at }));
 
   /* ----------------------------------------------------------------- load */
   async function init() {
@@ -77,10 +97,10 @@
       return;
     }
     site = lib.site || {};
-    songs = (lib.songs || []).filter((s) => {
-      const v = s.visibility || "public";
-      return v === "public" || (FULL && v === "private");
-    });
+    const vis = (s) => s.visibility || "public";
+    songs = (lib.songs || []).filter((s) => vis(s) === "public" || (FULL && vis(s) === "private"));
+    // Library order, but all public songs before any private ones.
+    songs = [...songs.filter((s) => vis(s) === "public"), ...songs.filter((s) => vis(s) !== "public")];
     if (site.intro) document.querySelector("#intro span").innerHTML =
       esc(site.intro).replace(/\?$/, "<i>?</i>");
     renderList();
@@ -88,6 +108,9 @@
     setVolume(store.get("volume", 1), store.get("muted", false));
     openFromHash(false);
     hideIntro();
+    loadStats();
+    setInterval(() => { if (!document.hidden) loadStats(); }, STATS_REFRESH);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) loadStats(); });
   }
 
   function hideIntro() {
@@ -122,10 +145,11 @@
       <ol class="tracks">${g.items.map((i, n) => trackRow(songs[i], i, n + 1)).join("")}</ol>
     `).join("");
 
+    renderPlays();
     list.querySelectorAll(".track").forEach((row) => {
       const i = Number(row.dataset.index);
       row.addEventListener("click", (e) => {
-        if (e.target.closest(".t-dl")) return;
+        if (e.target.closest(".t-dl")) { recordDownload(songs[i].id); return; }
         openSong(i, { play: true, from: row });
       });
       row.addEventListener("keydown", (e) => {
@@ -148,8 +172,8 @@
           <div class="t-title">${esc(s.title)}${s.visibility === "private" ? '<span class="tag">bonus</span>' : ""}</div>
           ${subline(s) ? `<div class="t-sub">${esc(subline(s))}</div>` : ""}
         </div>
-        <span class="t-dur">${s.duration ? fmt(s.duration) : ""}</span>
-        <a class="t-dl" href="${esc(url(s.audio))}" download="${esc(downloadName(s))}"
+        <span class="t-dur">${s.duration ? fmt(s.duration) : ""}<span class="t-plays" data-id="${esc(s.id)}"></span></span>
+        <a class="t-dl" href="${esc(url(s.audio))}" download="${esc(downloadName(s))}" data-id="${esc(s.id)}"
            aria-label="Download ${esc(s.title)}" title="Download MP3">${icon("download")}</a>
       </li>`;
   }
@@ -193,7 +217,7 @@
     current = i;
     if (!order.includes(i)) rebuildOrder();
     audio.src = url(s.audio);
-    audio.loop = loop;
+    audio.loop = loopMode === "one";
     const token = ++loadToken;
 
     $("p-title").textContent = s.title;
@@ -219,6 +243,8 @@
     loadLyrics(s, token);
     updateMediaSession(s);
     markCurrentRow();
+    resetPass(0);
+    renderPlays();
   }
 
   function showPlayer(from) {
@@ -275,7 +301,9 @@
     if (!order.length) rebuildOrder();
     let pos = order.indexOf(current) + dir;
     if (pos >= order.length) {
-      if (auto) { audio.pause(); audio.currentTime = 0; return; } // end of the list
+      // End of the playlist: loop-all starts the same order again (a shuffled order is kept,
+      // so every song gets played once per round); loop-off stops.
+      if (auto && loopMode === "off") { audio.pause(); setTime(0); resetPass(0); return; }
       pos = 0;
     }
     if (pos < 0) pos = order.length - 1;
@@ -293,13 +321,20 @@
 
   const seekBy = (d) => {
     const dur = audio.duration || songs[current]?.duration || 0;
-    audio.currentTime = Math.min(Math.max(0, audio.currentTime + d), Math.max(0, dur - 0.1));
+    const t = Math.min(Math.max(0, audio.currentTime + d), Math.max(0, dur - 0.1));
+    const restarted = d < 0 && t === 0 && audio.currentTime > 0.5;
+    setTime(t);
+    if (restarted) { resetPass(0); passDeferred = true; } // counts as a loop for tracking
   };
 
   function applyToggles() {
     $("shuffle").setAttribute("aria-pressed", shuffle);
-    $("loop").setAttribute("aria-pressed", loop);
-    audio.loop = loop;
+    const btn = $("loop");
+    btn.setAttribute("aria-pressed", loopMode !== "off");
+    btn.setAttribute("aria-label", { all: "Loop: all songs", one: "Loop: this song", off: "Loop: off" }[loopMode]);
+    btn.title = btn.getAttribute("aria-label");
+    setIcon(btn, loopMode === "one" ? "loop1" : "loop");
+    audio.loop = loopMode === "one";
   }
 
   function setVolume(v, muted) {
@@ -494,6 +529,106 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
 
+  /* ------------------------------------------------- play & download counts */
+  // Seeks we make ourselves, so they aren't mistaken for the native loop wrap.
+  function setTime(t) {
+    if (Math.abs(audio.currentTime - t) > 0.01) selfSeek = true; // no-op seeks fire no "seeked"
+    audio.currentTime = t;
+  }
+
+  function resetPass(pos) {
+    listened = 0; passCounted = false; passDeferred = false; lastPos = pos || 0; selfSeek = false;
+  }
+
+  // The track really finished or looped: show any deferred plays for it.
+  function revealDeferred() {
+    if (!pendingPlays.some((p) => p.deferred)) return;
+    pendingPlays.forEach((p) => { delete p.deferred; });
+    store.set("pendingPlays", pendingPlays);
+    renderPlays();
+  }
+
+  function trackListening(dur) {
+    if (current < 0) return;
+    const t = audio.currentTime;
+    if (!selfSeek && loopMode === "one" && dur && lastPos > dur - 3 && t < 3) {
+      revealDeferred();
+      resetPass(t); // native loop wrapped back to the start: a new play pass
+      return;
+    }
+    const d = t - lastPos;
+    if (!selfSeek && !audio.paused && d > 0 && d < 2) listened += d;
+    lastPos = t;
+    if (!passCounted && dur && listened >= Math.min(PLAY_THRESHOLD, dur / 2)) {
+      passCounted = true;
+      recordPlay(songs[current].id, passDeferred);
+    }
+  }
+
+  function beacon(path) {
+    try {
+      if (navigator.sendBeacon && navigator.sendBeacon(path)) return;
+    } catch { /* fall through */ }
+    fetch(path, { method: "POST", keepalive: true }).catch(() => {});
+  }
+
+  function recordPlay(id, deferred = false) {
+    const play = { id, at: Date.now() + clockOffset };
+    if (deferred) play.deferred = true;
+    pendingPlays.push(play);
+    store.set("pendingPlays", pendingPlays);
+    beacon(`/api/play/${encodeURIComponent(id)}`);
+    renderPlays();
+  }
+
+  function recordDownload(id) { beacon(`/api/download/${encodeURIComponent(id)}`); }
+
+  async function loadStats() {
+    try {
+      const res = await fetch(STATS_URL, { cache: "no-cache" });
+      if (!res.ok) throw new Error(res.status);
+      const data = await res.json();
+      const date = Date.parse(res.headers.get("Date"));
+      if (isFinite(date)) clockOffset = date - Date.now();
+      serverPlays = data.plays || {};
+      statsThrough = Number(data.generated) || 0;
+      // Drop local plays the published counts already include.
+      const now = Date.now() + clockOffset;
+      // Deferred ones are kept even once published, so they can be subtracted until revealed.
+      pendingPlays = pendingPlays.filter((p) => (p.deferred || p.at > statsThrough) && now - p.at < 3600e3);
+      store.set("pendingPlays", pendingPlays);
+    } catch { /* counter unavailable: keep whatever we had */ }
+    renderPlays();
+  }
+
+  function playCount(id) {
+    if (!serverPlays) return null;
+    let n = serverPlays[id] || 0;
+    for (const p of pendingPlays) {
+      if (p.id !== id) continue;
+      if (!p.deferred && p.at > statsThrough) n++;      // ours, not published yet
+      else if (p.deferred && p.at <= statsThrough) n--; // published, but not shown to us yet
+    }
+    return Math.max(0, n);
+  }
+
+  const fmtPlays = (n) => n.toLocaleString("en");
+
+  function renderPlays() {
+    document.querySelectorAll(".t-plays").forEach((el) => {
+      const n = playCount(el.dataset.id);
+      el.textContent = n == null ? "" : `${fmtPlays(n)} play${n === 1 ? "" : "s"}`;
+    });
+    const box = $("p-plays");
+    const n = current >= 0 ? playCount(songs[current].id) : null;
+    box.hidden = n == null;
+    if (n != null) {
+      box.querySelector("b").textContent = fmtPlays(n);
+      box.querySelector("small").textContent = n === 1 ? "play" : "plays";
+      box.title = `${fmtPlays(n)} play${n === 1 ? "" : "s"}`;
+    }
+  }
+
   /* ---------------------------------------------------------- media session */
   function updateMediaSession(s) {
     if (!("mediaSession" in navigator)) return;
@@ -513,7 +648,7 @@
     on("nexttrack", () => step(1));
     on("seekbackward", (d) => seekBy(-(d.seekOffset || 10)));
     on("seekforward", (d) => seekBy(d.seekOffset || 10));
-    on("seekto", (d) => { audio.currentTime = d.seekTime; });
+    on("seekto", (d) => setTime(d.seekTime));
   }
 
   /* --------------------------------------------------------------- events */
@@ -525,13 +660,14 @@
     $("t-cur").textContent = fmt(Number(seek.value));
   });
   seek.addEventListener("change", () => {
-    audio.currentTime = Number(seek.value);
+    setTime(Number(seek.value));
     seeking = false;
     lastUserScroll = -Infinity; // re-align lyrics to the new position
   });
 
   audio.addEventListener("timeupdate", () => {
     const dur = audio.duration || songs[current]?.duration || 0;
+    trackListening(dur);
     if (!seeking) {
       setRange(seek, audio.currentTime, dur);
       $("t-cur").textContent = fmt(audio.currentTime);
@@ -549,21 +685,35 @@
   });
   audio.addEventListener("play", syncPlayButton);
   audio.addEventListener("pause", syncPlayButton);
-  audio.addEventListener("ended", () => { if (!loop) step(1, true); });
-  audio.addEventListener("seeked", () => { activeLine = -1; });
+  audio.addEventListener("ended", () => {
+    revealDeferred();
+    resetPass(audio.currentTime);
+    if (loopMode !== "one") step(1, true);
+  });
+  audio.addEventListener("seeked", () => {
+    activeLine = -1;
+    if (selfSeek) { selfSeek = false; lastPos = audio.currentTime; }
+  });
 
   $("play").addEventListener("click", togglePlay);
   $("mini-toggle").addEventListener("click", togglePlay);
   $("mini-open").addEventListener("click", () => current >= 0 && openSong(current, { from: $("mini") }));
   $("back").addEventListener("click", () => seekBy(-10));
   $("fwd").addEventListener("click", () => seekBy(10));
-  $("prev").addEventListener("click", () => (audio.currentTime > 3 ? (audio.currentTime = 0) : step(-1)));
+  $("prev").addEventListener("click", () => {
+    if (audio.currentTime > 3) { setTime(0); resetPass(0); } else step(-1);
+  });
   $("next").addEventListener("click", () => step(1));
   $("close").addEventListener("click", closePlayer);
+  $("p-download").addEventListener("click", () => current >= 0 && recordDownload(songs[current].id));
   $("shuffle").addEventListener("click", () => {
     shuffle = !shuffle; store.set("shuffle", shuffle); rebuildOrder(); applyToggles();
   });
-  $("loop").addEventListener("click", () => { loop = !loop; store.set("loop", loop); applyToggles(); });
+  $("loop").addEventListener("click", () => {
+    loopMode = LOOP_MODES[(LOOP_MODES.indexOf(loopMode) + 1) % LOOP_MODES.length];
+    store.set("loopMode", loopMode);
+    applyToggles();
+  });
   $("vol").addEventListener("input", (e) => {
     const v = Number(e.target.value);
     setVolume(v, false); store.set("volume", v); store.set("muted", false);
@@ -584,7 +734,7 @@
   lyricsBox.addEventListener("click", (e) => {
     const line = e.target.closest(".l-line");
     if (line && line.dataset.t && !SYNC_MODE) {
-      audio.currentTime = Number(line.dataset.t);
+      setTime(Number(line.dataset.t));
       lastUserScroll = -Infinity;
       if (audio.paused) audio.play().catch(() => {});
     }

@@ -13,7 +13,8 @@ site/                  everything that gets deployed (web root)
   media/<id>/          <id>.mp3, cover.jpg, thumb.jpg, lyrics.md, lyrics.sync.json
 scripts/
   add_song.py          interactive "add a song" tool
-  serve.py             local preview server (supports /full and Range requests)
+  serve.py             local preview server (/full, Range requests, counter API)
+  ttb_counts.py        folds the play/download events log into counts; `report` prints them
 deploy/
   README.md            pointer only: slopfactory owns the deploy config
 docs/
@@ -74,7 +75,9 @@ The central config file:
 }
 ```
 
-- **Order:** songs appear in array order. Reorder the entries to reorder the list.
+- **Order:** songs appear in array order, except that all public songs come before any private
+  ones on `/full`. Reorder the entries to reorder the list.
+- **`id`:** the play and download counts are keyed by it, so don't rename it once a song is live.
 - **`visibility`** decides where a song is listed:
 
   | Value | `/` | `/full` |
@@ -94,6 +97,13 @@ The central config file:
 scripts/serve.py          # http://localhost:8000/  and  /full
 ```
 
+The preview server also runs the counter API. Events go to `.dev-data/`, which is git-ignored.
+To see local counts, including downloads:
+
+```bash
+scripts/ttb_counts.py report --state .dev-data/state.json --library site/library.json
+```
+
 ## Player
 
 - Click a track to open the full-screen player: cover art on the left, lyrics on the right.
@@ -101,13 +111,28 @@ scripts/serve.py          # http://localhost:8000/  and  /full
 - The progress bar runs across the full width. Below it are:
   - shuffle
   - previous, −10s, play/pause, +10s, next
-  - loop (repeats the current track)
+  - loop, which cycles through three modes:
+    - **all** (the default): after the last song, the playlist starts again from the top.
+    - **one**: repeats the current song.
+    - **off**: stops after the last song.
   - volume
+- **Shuffle** picks one random order when it's switched on, and loop-all replays that same order
+  every round. Every song is played once per round, so none is favoured.
 - Keyboard: **Space** plays/pauses, **←/→** skip 10s, **Esc** closes the player.
 - **Lyrics:** without a sync file, the lyrics scroll with the song's progress. With one, the current
   line is highlighted and centred, and clicking a line jumps to it. If you scroll the lyrics yourself,
   auto-scroll pauses for 4 seconds. See [docs/LYRICS.md](docs/LYRICS.md), including the `?sync`
   mode for recording timings in the browser.
+- **Play counts** show under each track's duration and next to the loop button.
+  - A play is counted after 30 s of actual listening, or half the track if it's shorter.
+  - Each loop counts again; seeking around doesn't.
+  - Pressing −10s so that it lands at the very start of a song also counts as a loop on the
+    server. The visitor's own displayed count only goes up once that song really finishes or
+    loops.
+  - A visitor's own plays show up immediately, and other people's appear within about a minute.
+  - Download clicks are recorded too but never shown on the site.
+  - The server side and how counts survive deploys are covered in
+    [docs/HOSTING.md §7](docs/HOSTING.md). Until that's live, no counts are shown.
 - The player state is in the URL (`/#dn`), so links to a song work. Shuffle, loop and volume are
   remembered per browser.
 

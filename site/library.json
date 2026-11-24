@@ -5,17 +5,17 @@
   },
   "songs": [
     {
-      "id": "doggystyle",
-      "title": "Doggystyle",
-      "artist": "hugh & charlie",
+      "id": "no-sauce",
+      "title": "no sauce",
+      "artist": "hugh & jacob",
       "subtitle": "",
       "release": "",
       "visibility": "public",
-      "duration": 192.84,
-      "audio": "media/doggystyle/doggystyle.mp3",
-      "cover": "media/doggystyle/cover.jpg",
-      "thumb": "media/doggystyle/thumb.jpg",
-      "lyrics": "media/doggystyle/lyrics.md",
+      "duration": 156.79,
+      "audio": "media/no-sauce/no-sauce.mp3",
+      "cover": "media/no-sauce/cover.jpg",
+      "thumb": "media/no-sauce/thumb.jpg",
+      "lyrics": "media/no-sauce/lyrics.md",
       "sync": null
     },
     {
@@ -33,17 +33,17 @@
       "sync": null
     },
     {
-      "id": "no-sauce",
-      "title": "no sauce",
-      "artist": "hugh & jacob",
+      "id": "doggystyle",
+      "title": "Doggystyle",
+      "artist": "hugh & charlie",
       "subtitle": "",
       "release": "",
       "visibility": "public",
-      "duration": 156.79,
-      "audio": "media/no-sauce/no-sauce.mp3",
-      "cover": "media/no-sauce/cover.jpg",
-      "thumb": "media/no-sauce/thumb.jpg",
-      "lyrics": "media/no-sauce/lyrics.md",
+      "duration": 192.84,
+      "audio": "media/doggystyle/doggystyle.mp3",
+      "cover": "media/doggystyle/cover.jpg",
+      "thumb": "media/doggystyle/thumb.jpg",
+      "lyrics": "media/doggystyle/lyrics.md",
       "sync": null
     },
     {

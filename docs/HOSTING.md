@@ -36,6 +36,8 @@ The project ships **content only** — no server config, no deploy script.
 | `https://timetobrown.men/*` | 301 to `https://www.timetobrown.men/*`. |
 | `http://*` | 301 to HTTPS. |
 | `/library.json`, `/assets/*`, `/media/*` | Static files. MP3s must support `Range`. |
+| `POST /api/play/<id>`, `POST /api/download/<id>` | Counter events → `204`, appended to the events log. **Requested, see §7.** |
+| `GET /api/plays.json` | Public play counts, `no-cache`. **Requested, see §7.** |
 
 Any other path returns 404. There is no SPA fallback beyond `/` and `/full`.
 
@@ -151,3 +153,147 @@ additionally shows the private track; the download button saves an `.mp3`.
 - No server config, no nginx vhost, no deploy script in this repo. `deploy/` is a pointer only.
 - No credentials. The Cloudflare token, the origin key and the SSH key live with the owner / on the host.
 - No CI. Deploys are the owner-run slopfactory scripts above.
+
+---
+
+## 7. Play & download counters (requested 2026-11-24, not yet live)
+
+The site now shows a play count per song and records download clicks. This needs a small
+server-side addition, which slopfactory owns. Until it exists the site degrades cleanly: the
+beacons get 404s, `/api/plays.json` 404s, and no counts are shown.
+
+### 7.1 Behaviour the browser relies on
+
+- **`POST /api/play/<id>`** is sent once per *play pass*: 30 s of actual listening, or half the
+  track if it's shorter. A loop wrap starts a new pass, so loops count, and so does −10s
+  landing on the very start of a song. Other seeking doesn't.
+- **`POST /api/download/<id>`** is sent when a download button is clicked. Download counts are
+  **private**: they are never served, only inspected on the host.
+- Both are sent with `navigator.sendBeacon`, which means an empty-body `POST`. `<id>` matches
+  `[a-z0-9-]{1,80}`. Respond with `204` and no body.
+- **`GET /api/plays.json`** returns `{"generated": <unix ms>, "plays": {"<id>": n, ...}}`, where
+  `generated` means "includes every event logged before this instant". Serve it with
+  `Cache-Control: no-cache`. The browser uses the response's `Date` header to correct for its
+  own clock, then adds the visitor's own not-yet-published plays on top. It refetches every 60 s.
+
+### 7.2 Design: nginx log + a once-a-minute fold (no database, no extra daemon)
+
+1. nginx (`ttb-web`) appends one line per event to an **events log**:
+   `<$msec> <play|download> <id>`, e.g. `1764000000.123 play dn`.
+2. `scripts/ttb_counts.py aggregate` (in this repo; Python 3.8+ stdlib only) runs every minute.
+   - It reads only the new bytes since its last run and folds them into `state.json`, which holds
+     the plays and downloads.
+   - It then writes the public `public/plays.json`, which holds plays only and is limited to
+     non-hidden songs in `library.json`.
+   - It holds a lock, writes files atomically, and is safe to re-run.
+3. The **events log is the source of truth.** If `state.json` is lost, the next run recounts from
+   the log. **Do not rotate or truncate the log.** At about 30 bytes per event, 100k events come to
+   about 3 MB.
+
+### 7.3 Persistence (the hard requirement)
+
+**Counts must survive every deploy.** Keep all counter data in its own host directory, e.g.
+`/opt/ttb/data/`, which must **not** be inside `/opt/ttb/site`:
+- `deploy-timetobrown.sh` rsyncs `site/` with deletes, and its snapshots only cover `site/`.
+- Song ids are the keys, so adding songs or editing lyrics never touches existing counts.
+- Renaming a song's `id` would orphan its counts, so don't.
+
+```
+/opt/ttb/data/
+  events.log            append-only, written by nginx      (back this up)
+  state.json            plays + downloads, private          (rebuildable from events.log)
+  public/plays.json     served at /api/plays.json
+```
+
+Mount `/opt/ttb/data` into `ttb-web` **read-write**, e.g. at `/data`. It is the only writable mount;
+`site` stays read-only. Include `/opt/ttb/data/events.log` in whatever backs up the host.
+
+### 7.4 nginx (reference, to adapt into slopfactory's `nginx.conf`)
+
+`map`, `log_format` and `limit_req_zone` belong in `http {}` context. A file in
+`/etc/nginx/conf.d/` of `nginx:alpine` already is.
+
+```nginx
+map $uri $ttb_event {
+    ~^/api/(?<k>play|download)/(?<id>[a-z0-9-]{1,80})$  "$k $id";
+    default                                             "";
+}
+log_format ttb_event '$msec $ttb_event';
+# The origin only accepts Cloudflare (Traefik ipAllowList), so CF-Connecting-IP is trustworthy.
+limit_req_zone $http_cf_connecting_ip zone=ttb_events:1m rate=10r/m;
+
+server {
+    # ... existing vhost ...
+
+    location ~ ^/api/(play|download)/[a-z0-9-]{1,80}$ {
+        limit_except POST { deny all; }
+        limit_req zone=ttb_events burst=20 nodelay;
+        limit_req_status 429;
+        access_log /data/events.log ttb_event;
+        add_header Cache-Control "no-store" always;
+        # try_files (not `return`) so limit_req / limit_except run first.
+        try_files /__ttb_none =204;
+    }
+
+    location = /api/plays.json {
+        alias /data/public/plays.json;
+        default_type application/json;
+        add_header Cache-Control "no-cache" always;
+        add_header X-Content-Type-Options nosniff always;
+    }
+}
+```
+
+The `access_log` inside the event location replaces the inherited one for those requests. Add the
+usual stdout log line there too if those requests should also appear in `docker logs`. Pre-create
+`events.log` on the host so its ownership is predictable. The nginx master opens it as root, so
+the container can always append.
+
+### 7.5 Scheduler
+
+Run the aggregator every minute on the host with a systemd timer or cron. Copy
+`scripts/ttb_counts.py` from this repo to e.g. `/opt/ttb/bin/`, and update it when it changes.
+
+```bash
+python3 /opt/ttb/bin/ttb_counts.py aggregate \
+  --log     /opt/ttb/data/events.log \
+  --state   /opt/ttb/data/state.json \
+  --public  /opt/ttb/data/public/plays.json \
+  --library /opt/ttb/site/library.json
+```
+
+The run user needs read access on `events.log` and write access on `/opt/ttb/data`.
+`public/plays.json` must be readable by the container's nginx user; the script writes it as `0644`.
+If the host has no `python3`, run the same command in a one-shot `python:3-alpine` container
+with `/opt/ttb` mounted.
+
+### 7.6 Inspecting counts (including downloads)
+
+```bash
+python3 /opt/ttb/bin/ttb_counts.py report --state /opt/ttb/data/state.json \
+  --library /opt/ttb/site/library.json
+```
+
+This prints plays and downloads per song plus totals.
+
+### 7.7 Verification
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://www.timetobrown.men/api/play/dn       # 204
+curl -s -o /dev/null -w '%{http_code}\n' https://www.timetobrown.men/api/play/dn               # 403 (GET)
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://www.timetobrown.men/api/play/NOPE     # 404
+tail -n1 /opt/ttb/data/events.log                                    # "<ms> play dn"
+# after <= 1 min:
+curl -s https://www.timetobrown.men/api/plays.json                   # dn count went up
+curl -sI https://www.timetobrown.men/api/plays.json | grep -i cache-control   # no-cache
+```
+
+Then run a deploy (`deploy-timetobrown.sh --apply`) and confirm the counts are unchanged.
+
+Remove the test events afterwards:
+1. Delete the test lines from `events.log`, e.g. with `sed -i '/ play dn$/d'`. Be careful to
+   remove only the test lines.
+2. Run `docker exec ttb-web nginx -s reopen`. `sed -i` replaces the file, and nginx would
+   otherwise keep writing to the old one.
+3. The next `aggregate` run sees the replaced log and recounts everything from scratch.
+

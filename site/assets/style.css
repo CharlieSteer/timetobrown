@@ -85,7 +85,10 @@ img { display: block; }
 .t-text { min-width: 0; }
 .t-title { font-weight: 650; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .t-sub { color: var(--dim); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.t-dur { font: 13px var(--mono); color: var(--dim); }
+.t-dur { font: 13px var(--mono); color: var(--dim); display: flex; flex-direction: column; align-items: flex-end; }
+.t-plays { font: 11px var(--mono); color: var(--faint); white-space: nowrap; }
+.t-plays:empty { display: none; }
+.track:hover .t-plays, .track:focus-visible .t-plays { color: rgba(0, 0, 0, 0.45); }
 .t-dl { width: 40px; height: 40px; display: grid; place-items: center; color: inherit; opacity: 0.7; }
 .t-dl:hover { opacity: 1; }
 .tag {
@@ -233,6 +236,12 @@ svg text { fill: currentColor; stroke: none; font: 700 7px var(--mono); }
 .side { display: flex; align-items: center; gap: 8px; }
 .side-r { justify-content: flex-end; }
 .volume { display: flex; align-items: center; gap: 4px; }
+.plays {
+  display: flex; flex-direction: column; align-items: flex-end;
+  font-family: var(--mono); line-height: 1.15; white-space: nowrap; margin-right: -2px;
+}
+.plays b { font-size: 13px; font-weight: 600; }
+.plays small { font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.08em; }
 .volume .range { width: 100px; }
 
 .sync-bar {
@@ -248,17 +257,17 @@ svg text { fill: currentColor; stroke: none; font: 700 7px var(--mono); }
   .stage { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 12px; padding-top: 12px; }
   .art { height: min(32vh, 100vw - 2 * var(--gutter)); height: min(32dvh, 100vw - 2 * var(--gutter)); }
   .lyrics { padding: 0; text-align: center; }
-  .lyrics::before, .lyrics::after { content: ""; display: block; height: 16%; }
-.lyrics.synced::before, .lyrics.synced::after, .lyrics.sync-mode::before, .lyrics.sync-mode::after { height: 50%; }
-.lyrics .l-line { font-size: 19px; }
+  .lyrics .l-line { font-size: 19px; }
   .side { display: contents; }
   .controls { display: flex; justify-content: center; }
   .volume { display: none; }
   .transport { gap: 0; }
+  .icon-btn { width: 40px; height: 40px; }
   .icon-btn.play { width: 56px; height: 56px; }
+  .plays { margin-left: 4px; }
 }
 @media (max-width: 380px) {
-  .icon-btn { width: 40px; height: 40px; }
+  .icon-btn { width: 36px; height: 36px; }
   .icon-btn.play { width: 52px; height: 52px; }
 }
 @media (max-height: 520px) and (min-width: 600px) {

@@ -6,3 +6,6 @@ __pycache__/
 .DS_Store
 # cf CLI local state written when running `cf` in this directory
 .cloudflare/
+
+# Local counter data from scripts/serve.py
+.dev-data/
