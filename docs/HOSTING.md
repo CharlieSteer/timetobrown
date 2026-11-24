@@ -156,11 +156,11 @@ additionally shows the private track; the download button saves an `.mp3`.
 
 ---
 
-## 7. Play & download counters (requested 2026-11-24, not yet live)
+## 7. Play & download counters (live 2026-11-24)
 
-The site now shows a play count per song and records download clicks. This needs a small
-server-side addition, which slopfactory owns. Until it exists the site degrades cleanly: the
-beacons get 404s, `/api/plays.json` 404s, and no counts are shown.
+The site shows a play count per song and records download clicks. The server half is owned by
+slopfactory and is **live**: `slopfactory/docs/20-timetobrown-deployment.md` §9. The reference
+design below is kept because it is the contract the browser relies on.
 
 ### 7.1 Behaviour the browser relies on
 
