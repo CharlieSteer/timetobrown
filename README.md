@@ -118,6 +118,9 @@ scripts/ttb_counts.py report --state .dev-data/state.json --library site/library
   - volume
 - **Shuffle** picks one random order when it's switched on, and loop-all replays that same order
   every round. Every song is played once per round, so none is favoured.
+- **Easter egg:** toggling shuffle 10 times during one song switches to `/full` in place, without
+  reloading the page or stopping the music. The bonus tracks appear in the list and a
+  "bonus tracks unlocked" notice shows briefly. Once unlocked, `/full` stays on for that visit.
 - Keyboard: **Space** plays/pauses, **←/→** skip 10s, **Esc** closes the player.
 - **Lyrics:** without a sync file, the lyrics scroll with the song's progress. With one, the current
   line is highlighted and centred, and clicking a line jumps to it. If you scroll the lyrics yourself,

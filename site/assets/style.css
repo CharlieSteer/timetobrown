@@ -275,6 +275,18 @@ svg text { fill: currentColor; stroke: none; font: 700 7px var(--mono); }
   .art { height: auto; }
 }
 
+/* ---------- toast ---------- */
+.toast {
+  position: fixed; z-index: 50; left: 50%;
+  top: calc(64px + env(safe-area-inset-top));
+  transform: translate(-50%, -8px); opacity: 0;
+  padding: 8px 14px; background: var(--fg); color: var(--bg);
+  font: 12px var(--mono); text-transform: uppercase; letter-spacing: 0.1em; white-space: nowrap;
+  transition: opacity 300ms, transform 300ms var(--ease);
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
 .noscript { padding: var(--gutter); color: var(--dim); }
 
 @media (prefers-reduced-motion: reduce) {

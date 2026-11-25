@@ -4,7 +4,9 @@
 
   const $ = (id) => document.getElementById(id);
   const audio = $("audio");
-  const FULL = /^\/full\/?$/.test(location.pathname);
+  const FULL_PATH = /^\/full\/?$/;
+  const BONUS_TOGGLES = 10;       // shuffle toggles during one song that unlock /full
+  let full = FULL_PATH.test(location.pathname); // also show "private" songs
   const SYNC_MODE = new URLSearchParams(location.search).has("sync");
   const USER_SCROLL_HOLD = 4000; // ms the lyrics stay where the user put them
   const PLAY_THRESHOLD = 30;      // seconds listened (or half a short track) = one play
@@ -57,7 +59,9 @@
 
   /* ---------------------------------------------------------------- state */
   let site = {};
+  let library = null;      // library.json as loaded
   let songs = [];          // songs visible on this page, in library order
+  let shuffleToggles = 0;  // shuffle presses during the current song
   let order = [];          // play order (indices into songs)
   let current = -1;        // index into songs
   let lyricLines = [];     // DOM nodes of lyric lines for the current song
@@ -96,11 +100,9 @@
       hideIntro();
       return;
     }
+    library = lib;
     site = lib.site || {};
-    const vis = (s) => s.visibility || "public";
-    songs = (lib.songs || []).filter((s) => vis(s) === "public" || (FULL && vis(s) === "private"));
-    // Library order, but all public songs before any private ones.
-    songs = [...songs.filter((s) => vis(s) === "public"), ...songs.filter((s) => vis(s) !== "public")];
+    songs = visibleSongs();
     if (site.intro) document.querySelector("#intro span").innerHTML =
       esc(site.intro).replace(/\?$/, "<i>?</i>");
     renderList();
@@ -124,10 +126,45 @@
     }, wait);
   }
 
+  function visibleSongs() {
+    const vis = (s) => s.visibility || "public";
+    const list = (library.songs || []).filter((s) => vis(s) === "public" || (full && vis(s) === "private"));
+    // Library order, but all public songs before any private ones.
+    return [...list.filter((s) => vis(s) === "public"), ...list.filter((s) => vis(s) !== "public")];
+  }
+
+  // Easter egg: toggling shuffle 10 times during one song soft-redirects to /full.
+  // The URL changes in place and playback carries on; nothing reloads.
+  function unlockFull() {
+    if (full || !library) return;
+    full = true;
+    history.replaceState(history.state, "", "/full" + location.search + location.hash);
+    const id = songs[current]?.id;
+    songs = visibleSongs();
+    current = id ? songs.findIndex((s) => s.id === id) : -1;
+    rebuildOrder();
+    renderList();
+    markCurrentRow();
+    toast("bonus tracks unlocked");
+  }
+
+  let toastTimer = 0;
+  function toast(text) {
+    const el = $("toast");
+    el.textContent = text;
+    el.hidden = false;
+    requestAnimationFrame(() => el.classList.add("show"));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.remove("show");
+      setTimeout(() => { el.hidden = true; }, 400);
+    }, 2600);
+  }
+
   /* ----------------------------------------------------------------- list */
   function renderList() {
     const list = $("list");
-    $("count").textContent = `${songs.length} track${songs.length === 1 ? "" : "s"}${FULL ? " · full" : ""}`;
+    $("count").textContent = `${songs.length} track${songs.length === 1 ? "" : "s"}${full ? " · full" : ""}`;
     if (!songs.length) { list.innerHTML = `<p class="empty">Nothing here yet.</p>`; return; }
 
     // Group by release only when releases are in use; keep library order.
@@ -245,6 +282,7 @@
     markCurrentRow();
     resetPass(0);
     renderPlays();
+    shuffleToggles = 0;
   }
 
   function showPlayer(from) {
@@ -708,6 +746,7 @@
   $("p-download").addEventListener("click", () => current >= 0 && recordDownload(songs[current].id));
   $("shuffle").addEventListener("click", () => {
     shuffle = !shuffle; store.set("shuffle", shuffle); rebuildOrder(); applyToggles();
+    if (!full && current >= 0 && ++shuffleToggles >= BONUS_TOGGLES) unlockFull();
   });
   $("loop").addEventListener("click", () => {
     loopMode = LOOP_MODES[(LOOP_MODES.indexOf(loopMode) + 1) % LOOP_MODES.length];
@@ -755,7 +794,13 @@
     else if (e.key === "ArrowRight" && !e.target.matches("input")) { e.preventDefault(); seekBy(10); }
   });
 
-  addEventListener("popstate", () => openFromHash(false));
+  addEventListener("popstate", () => {
+    // Once unlocked, /full sticks for this visit, even when going back through history.
+    if (full && !FULL_PATH.test(location.pathname)) {
+      history.replaceState(history.state, "", "/full" + location.search + location.hash);
+    }
+    openFromHash(false);
+  });
   addEventListener("resize", () => { if (!userIsScrolling()) snapLyrics(); });
 
   requestAnimationFrame(frame);
