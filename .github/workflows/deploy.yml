@@ -1,6 +1,6 @@
-# Slop Factory — timetobrown deploy workflow (INSTALLED COPY).
-# Source: slopfactory/deploy/github/workflows/deploy-timetobrown.yml (docs/19 rule 5).
-# Do not hand-patch this file: change it in slopfactory, then re-derive and reinstall.
+# Slop Factory — timetobrown deploy workflow (installed copy; source: slopfactory/deploy,
+# docs/19). This file is the SOURCE: change it here, then install it with
+# apply-templates.sh --timetobrown-dir <project>.
 #
 # Publishes CONTENT ONLY. Configuration — the container, the nginx vhost, the edge
 # routers, the host user — is installed by deploy/scripts/install-timetobrown.sh and
