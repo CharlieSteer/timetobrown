@@ -87,6 +87,20 @@
       "thumb": "media/plus-percent/thumb.jpg",
       "lyrics": "media/plus-percent/lyrics.md",
       "sync": null
+    },
+    {
+      "id": "model-drop",
+      "title": "model drop",
+      "artist": "hughyyy",
+      "subtitle": "",
+      "release": "Slop News",
+      "visibility": "public",
+      "duration": 105.19,
+      "audio": "media/model-drop/model-drop.mp3",
+      "cover": "media/model-drop/cover.jpg",
+      "thumb": "media/model-drop/thumb.jpg",
+      "lyrics": "media/model-drop/lyrics.md",
+      "sync": null
     }
   ]
 }
