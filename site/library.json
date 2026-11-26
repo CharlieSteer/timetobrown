@@ -101,6 +101,20 @@
       "thumb": "media/model-drop/thumb.jpg",
       "lyrics": "media/model-drop/lyrics.md",
       "sync": null
+    },
+    {
+      "id": "cyhmn",
+      "title": "cyhmn?",
+      "artist": "hughyyy",
+      "subtitle": "",
+      "release": "",
+      "visibility": "public",
+      "duration": 252.02,
+      "audio": "media/cyhmn/cyhmn.mp3",
+      "cover": "media/cyhmn/cover.jpg",
+      "thumb": "media/cyhmn/thumb.jpg",
+      "lyrics": "media/cyhmn/lyrics.md",
+      "sync": null
     }
   ]
 }
