@@ -73,6 +73,20 @@
       "thumb": "media/a-hundred-little-fuckers/thumb.jpg",
       "lyrics": "media/a-hundred-little-fuckers/lyrics.md",
       "sync": null
+    },
+    {
+      "id": "plus-percent",
+      "title": "plus percent",
+      "artist": "jacob",
+      "subtitle": "featuring hugh",
+      "release": "TTB Jacob",
+      "visibility": "public",
+      "duration": 194.61,
+      "audio": "media/plus-percent/plus-percent.mp3",
+      "cover": "media/plus-percent/cover.jpg",
+      "thumb": "media/plus-percent/thumb.jpg",
+      "lyrics": "media/plus-percent/lyrics.md",
+      "sync": null
     }
   ]
 }
