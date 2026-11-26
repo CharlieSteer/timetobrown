@@ -1,0 +1,99 @@
+# Slop Factory — timetobrown deploy workflow (INSTALLED COPY).
+# Source: slopfactory/deploy/github/workflows/deploy-timetobrown.yml (docs/19 rule 5).
+# Do not hand-patch this file: change it in slopfactory, then re-derive and reinstall.
+#
+# Publishes CONTENT ONLY. Configuration — the container, the nginx vhost, the edge
+# routers, the host user — is installed by deploy/scripts/install-timetobrown.sh and
+# never by CI (docs/19 rule 1). The runner holds a key that can do exactly one thing:
+# write /opt/ttb/site over rrsync. It cannot read /opt/ttb/data (the counters), reach
+# the edge config, run a shell, or open a port.
+#
+# ── prerequisites (once) ─────────────────────────────────────────────────────
+#   ./deploy/scripts/setup-timetobrown-ci.sh --apply
+# creates the `ttb` host user and the rrsync-only key, then prints:
+#   DEPLOY_HOST        host IP
+#   DEPLOY_USER        ttb
+#   DEPLOY_SSH_KEY     the private key (~/.ssh/ttb-ci)
+#   DEPLOY_KNOWN_HOSTS pinned ssh-keyscan output
+# Set them with `gh secret set <NAME> --repo hughyyy/timetobrown` or in the UI.
+#
+# Rollback: dispatch this workflow on an older commit (Actions → deploy → Run
+# workflow → branch/tag), or re-run deploy/scripts/deploy-timetobrown.sh locally,
+# which also snapshots /opt/ttb/site first.
+# ─────────────────────────────────────────────────────────────────────────────
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+  workflow_dispatch:
+
+concurrency:
+  # One deploy at a time; let the running one finish rather than leaving a half-synced site.
+  group: deploy-timetobrown
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate the library
+        run: python3 -c 'import json; json.load(open("site/library.json"))'
+
+      - name: Install the deploy key
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          # Pinned, not ssh-keyscan: trust-on-first-use would defeat the point.
+          printf '%s\n' "${{ secrets.DEPLOY_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Publish content
+        env:
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          RSH="ssh -i $HOME/.ssh/id_deploy -o UserKnownHostsFile=$HOME/.ssh/known_hosts -o BatchMode=yes -o ConnectTimeout=15"
+          # Media first, then the shell and the library: the new library must never
+          # point at files that have not arrived yet.
+          rsync -rlpt --delete --chmod=D755,F644 -e "$RSH" \
+            site/media/ "$DEPLOY_USER@$DEPLOY_HOST:/media/"
+          rsync -rlpt --delete --chmod=D755,F644 --exclude media/ -e "$RSH" \
+            site/ "$DEPLOY_USER@$DEPLOY_HOST:/"
+          echo "published $(git rev-parse --short HEAD)"
+
+      - name: Verify what is live
+        run: |
+          set -euo pipefail
+          local_sum=$(sha256sum site/library.json | cut -d' ' -f1)
+          remote_sum=""
+          for _ in $(seq 1 12); do
+            remote_sum=$(curl -fsS --max-time 15 https://www.timetobrown.men/library.json \
+              | sha256sum | cut -d' ' -f1 || true)
+            [ "$remote_sum" = "$local_sum" ] && break
+            sleep 5
+          done
+          if [ "$remote_sum" != "$local_sum" ]; then
+            echo "library.json did not update (local $local_sum, live ${remote_sum:-none})"
+            exit 1
+          fi
+          echo "library.json matches"
+
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 https://www.timetobrown.men/)
+          [ "$code" = 200 ] || { echo "home page returned $code"; exit 1; }
+          echo "home page 200"
+
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
+            -H 'Range: bytes=0-1023' https://www.timetobrown.men/media/dn/dn.mp3)
+          [ "$code" = 206 ] || { echo "range request returned $code"; exit 1; }
+          echo "range 206"

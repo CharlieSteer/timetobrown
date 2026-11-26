@@ -145,7 +145,11 @@ The site runs on the owner's existing Linode behind its Traefik edge. `slopfacto
 deployment; this repo ships content only. See [docs/HOSTING.md](docs/HOSTING.md) for the host,
 DNS and Cloudflare record, and `deploy/README.md` for why there is nothing executable here.
 
-Each content deploy, from the slopfactory checkout:
+**It deploys itself.** A push to `main` that touches `site/` runs
+`.github/workflows/deploy.yml`, which rsyncs the site to the host and verifies the live
+`library.json`, the home page and a range request. Details: `docs/HOSTING.md` §3.
+
+For a manual deploy, or to publish something without a commit, from the slopfactory checkout:
 
 ```bash
 ./deploy/scripts/deploy-timetobrown.sh --apply

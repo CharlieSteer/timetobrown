@@ -79,11 +79,20 @@ The nginx vhost is `slopfactory/deploy/projects/timetobrown/nginx.conf`: no TLS,
 
 Content only — config changes are a plan change, not a deploy.
 
+**Automatic.** A push to `main` touching `site/` runs `.github/workflows/deploy.yml`: it validates
+`library.json`, rsyncs `site/media/` then the rest over a key that can do nothing but write
+`/opt/ttb/site`, then verifies the live `library.json` hash, the home page (200) and a range request
+(206). Rollback is a dispatch of the same workflow on an older commit.
+
+**Manual.** From the slopfactory checkout:
+
 ```bash
-# from the slopfactory checkout
 ./deploy/scripts/deploy-timetobrown.sh            # dry run: itemised rsync
 ./deploy/scripts/deploy-timetobrown.sh --apply    # snapshot, rsync media, rsync the rest, verify
 ```
+
+The workflow install is `slopfactory/deploy/scripts/setup-timetobrown-ci.sh` (host user `ttb`,
+rrsync-only key, four repository secrets).
 
 The script snapshots `/opt/ttb/site` to `/opt/ttb/backups/site-<UTC>.tar.gz` (last 5 kept), rsyncs
 `site/media/` first and the rest second, then checks the remote `library.json` checksum and that the
