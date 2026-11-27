@@ -115,6 +115,20 @@
       "thumb": "media/cyhmn/thumb.jpg",
       "lyrics": "media/cyhmn/lyrics.md",
       "sync": null
+    },
+    {
+      "id": "three-out-of-ten",
+      "title": "Three Out Of Ten",
+      "artist": "jacob",
+      "subtitle": "featuring the crew",
+      "release": "TTB Jacob",
+      "visibility": "public",
+      "duration": 148.22,
+      "audio": "media/three-out-of-ten/three-out-of-ten.mp3",
+      "cover": "media/three-out-of-ten/cover.jpg",
+      "thumb": "media/three-out-of-ten/thumb.jpg",
+      "lyrics": "media/three-out-of-ten/lyrics.md",
+      "sync": null
     }
   ]
 }
