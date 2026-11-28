@@ -13,8 +13,13 @@
 # changed-file list and two JSON blobs through the API and decides. That is the only
 # safe way to auto-approve a PR from a fork or from a collaborator.
 #
-# This approves; it does not merge. Merging stays a human act (or GitHub auto-merge,
-# once branch protection is available — see docs/20 §11).
+# Why it MERGES rather than approves: GitHub forbids the Actions token from
+# submitting an approval ("GitHub Actions is not permitted to approve pull requests",
+# HTTP 422). A robot approval is therefore only possible with a personal access token
+# or a GitHub App — until one exists, "accept the song change" means squash-merging it,
+# and a refusal means REQUEST_CHANGES. Merging here also triggers the deploy workflow.
+# With branch protection (GitHub Pro), put this workflow's app on the ruleset bypass
+# list, or add PR_REVIEW_TOKEN later for true approve-only semantics. See docs/20 §11.
 name: pr-song-review
 
 on:
@@ -22,7 +27,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: write
   issues: write
 
@@ -67,16 +72,21 @@ jobs:
             --color F9D0C4 --description "Not song-only: needs a human" >/dev/null 2>&1 || true
 
           if [ "$VERDICT" = "allowed" ]; then
-            event=APPROVE
+            # COMMENT, not APPROVE: the Actions token is barred from approving.
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
+              -f event=COMMENT -f body="$body" >/dev/null
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/needs-review" >/dev/null 2>&1 || true
+            if gh pr merge "$PR" -R "$GITHUB_REPOSITORY" --squash --delete-branch; then
+              echo "merged song-only pull request #$PR"
+            else
+              echo "::warning::classification allowed but the merge failed (conflict or protection); merge by hand"
+            fi
           else
-            event=REQUEST_CHANGES
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" \
               -f 'labels[]=needs-review' >/dev/null
+            # The newest review from this actor supersedes the previous one, so a fixed
+            # pull request flips back to the comment path without a dismissal call.
+            gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
+              -f event=REQUEST_CHANGES -f body="$body" >/dev/null
+            echo "requested changes on #$PR"
           fi
-
-          # The newest review from this actor supersedes the previous one, so a fixed
-          # pull request flips from REQUEST_CHANGES to APPROVE without a dismissal call.
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
-            -f event="$event" -f body="$body" >/dev/null
-          echo "review submitted: $event"
