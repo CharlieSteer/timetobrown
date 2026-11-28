@@ -11,7 +11,8 @@ Lyrics are a plain `.md` file:
 - A blank line becomes a stanza gap.
 - Every other line is one lyric line. `**bold**` and `*italic*` work.
 
-Without a sync file, the lyrics pane scrolls in proportion to the song's progress.
+Without a sync file, the lyrics pane holds at the top for the first 15% of the song, scrolls evenly
+through the middle 70%, and reaches the bottom with 15% remaining, allowing for an intro and outro.
 
 ## Sync file (JSON)
 

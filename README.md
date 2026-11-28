@@ -156,8 +156,10 @@ scripts/ttb_counts.py report --state .dev-data/state.json --library site/library
   reloading the page or stopping the music. The bonus tracks appear in the list and a
   "bonus tracks unlocked" notice shows briefly. Once unlocked, `/full` stays on for that visit.
 - Keyboard: **Space** plays/pauses, **←/→** skip 10s, **Esc** closes the player.
-- **Lyrics:** without a sync file, the lyrics scroll with the song's progress. With one, the current
-  line is highlighted and centred, and clicking a line jumps to it. If you scroll the lyrics yourself,
+- **Lyrics:** without a sync file, the lyrics stay at the top for the first 15% of the song,
+  scroll evenly through the middle 70%, and reach the end with 15% to go, to allow for an intro
+  and outro. With a sync file, the current line is highlighted and centred, and clicking a line
+  jumps to it. If you scroll the lyrics yourself,
   auto-scroll pauses for 4 seconds. See [docs/LYRICS.md](docs/LYRICS.md), including the `?sync`
   mode for recording timings in the browser.
 - **Play counts** show under each track's duration and next to the loop button.
