@@ -86,6 +86,12 @@ Content only — config changes are a plan change, not a deploy.
 `/opt/ttb/site`, then verifies the live `library.json` hash, the home page (200) and a range request
 (206). Rollback is a dispatch of the same workflow on an older commit.
 
+**By pull request.** Contributors work on a branch and open a PR. `.github/workflows/pr-song-review.yml`
+classifies it: a change that only touches `site/library.json` and `site/media/<id>/` is
+squash-merged automatically and then deployed; anything else is sent back with
+`REQUEST_CHANGES` for a human. A direct push to `main` is still possible today because
+branch protection needs GitHub Pro on a private repo (slopfactory `docs/20` §11).
+
 **Manual.** From the slopfactory checkout:
 
 ```bash
