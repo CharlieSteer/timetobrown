@@ -38,13 +38,21 @@ keeps it centred, and clicking a line seeks to it.
   3. Neither: the entry maps to the line after the previous one.
 - A bare array (`[ {...}, {...} ]`) is also accepted.
 - Lines that never get a time are dimmed in synced mode, but still shown.
+- Two special entries bracket the song and are written by the recorder:
+  - `{ "time": 0, "line": -1 }` — the intro. Nothing is highlighted from here until the first lyric
+    line, so a song never opens with a line already lit.
+  - `{ "time": <seconds>, "line": <number of lyric lines> }` — the outro. The last line stops being
+    highlighted here, which matters when the music keeps going after the singing stops. Optional.
 
 ## Making a sync file in the browser
 
 1. Open any song with `?sync` added to the URL, e.g. `http://localhost:8000/?sync#dn` or
    `/full?sync#a-hundred-little-fuckers`.
-2. Press play. Each time a line starts, press **Enter** or click **Mark**. The next line to mark is
-   underlined. **Backspace** undoes the last mark, and the ±10s buttons help with retakes.
+2. Press play. Nothing is highlighted yet — that is the intro slot. Each time a lyric line starts,
+   press **Enter** or click **Mark**: the line you just marked becomes the highlighted one, exactly
+   as it will look in playback. **Backspace** undoes the last mark, and the ±10s buttons help with
+   retakes. After the last lyric line, one more press marks the musical outro (the counter shows
+   `+outro`) and clears the highlight; skip it if the singing runs to the end.
 3. Click **Download JSON**. You get `<song-id>.sync.json`.
 4. Attach it to the song in either of two ways:
    - Copy it to `site/media/<song-id>/lyrics.sync.json` and set

@@ -227,7 +227,9 @@ svg text { fill: currentColor; stroke: none; font: 700 7px var(--mono); }
 .lyrics.synced .l-line.past { color: var(--dim); }
 .lyrics.synced .l-line.active { color: var(--fg); }
 .lyrics.synced .l-line:hover { color: var(--fg); }
-.lyrics .l-line.sync-next { color: var(--fg); text-decoration: underline; text-underline-offset: 6px; }
+/* Authoring: the next line to mark looks exactly like the active line in playback. */
+.lyrics.sync-mode .l-line { color: var(--faint); }
+.lyrics.sync-mode .l-line.active { color: var(--fg); }
 
 .dock { padding: 0 var(--gutter) 16px; }
 .progress { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }

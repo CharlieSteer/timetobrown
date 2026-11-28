@@ -84,7 +84,8 @@
   // Loop mode: "all" (playlist wraps, default), "one" (repeat track), "off" (stop at the end).
   const LOOP_MODES = ["all", "one", "off"];
   let loopMode = LOOP_MODES.includes(store.get("loopMode")) ? store.get("loopMode") : "all";
-  let syncMarks = [];      // sync-authoring mode
+  let syncMarks = [];      // sync-authoring mode: times for the lyric lines
+  let outroMark = null;    // sync-authoring mode: time the singing stops (optional)
 
   // Play counting: `listened` accumulates real playback time in the current pass;
   // a pass ends when the track loads, loops, ends, or is restarted.
@@ -504,6 +505,12 @@
     for (const e of entries) {
       const t = parseTime(e.time ?? e.t);
       if (!isFinite(t)) continue;
+      // `line` may be -1 (intro: nothing highlighted) or lyricLines.length (outro).
+      // Those are explicit only; text and sequential matching stay within the lyrics.
+      if (Number.isInteger(e.line) && (e.line === -1 || e.line === lyricLines.length)) {
+        map.push({ t, el: null, line: e.line });
+        continue;
+      }
       let idx = -1;
       if (Number.isInteger(e.line)) idx = e.line;
       else if (e.text != null) {
@@ -513,7 +520,7 @@
       }
       if (idx < 0) idx = cursor;
       if (idx >= lyricLines.length) continue;
-      map.push({ t, el: lyricLines[idx] });
+      map.push({ t, el: lyricLines[idx], line: idx });
       cursor = idx + 1;
     }
     map.sort((a, b) => a.t - b.t);
@@ -525,7 +532,7 @@
     box.classList.remove("synced");
     box.classList.toggle("sync-mode", SYNC_MODE);
     box.innerHTML = "";
-    lyricLines = []; syncMap = null; activeLine = -1; syncMarks = [];
+    lyricLines = []; syncMap = null; activeLine = -1; syncMarks = []; outroMark = null;
     updateSyncBar();
     if (!s.lyrics) { box.innerHTML = '<p class="l-none">No lyrics</p>'; return; }
     try {
@@ -538,7 +545,8 @@
       lyricLines = [...box.querySelectorAll(".l-line")];
       syncMap = sync ? buildSyncMap(sync) : null;
       box.classList.toggle("synced", !!syncMap);
-      if (syncMap) for (const { t, el } of syncMap) el.dataset.t = t;
+      // Intro/outro entries have no element; only lyric lines get a click-to-seek time.
+      if (syncMap) for (const { t, el } of syncMap) if (el) el.dataset.t = t;
       updateSyncBar();
       box.scrollTop = 0;
       snapLyrics();
@@ -552,12 +560,20 @@
     const max = box.scrollHeight - box.clientHeight;
     if (max <= 0) return 0;
     if (SYNC_MODE && lyricLines.length) {
-      const el = lyricLines[Math.min(syncMarks.length, lyricLines.length - 1)];
-      return centreOf(el, box);
+      // Slot zero (nothing marked yet) sits at the top; each press lights the line it
+      // just marked; the outro slot leaves the pane where it is.
+      const idx = syncActiveLine();
+      if (idx >= 0) return centreOf(lyricLines[idx], box);
+      return syncMarks.length === 0 && outroMark == null ? 0 : box.scrollTop;
     }
     if (syncMap) {
-      if (activeLine >= 0) return centreOf(syncMap[activeLine].el, box);
-      return centreOf(syncMap[0].el, box) - box.clientHeight * 0.15;
+      if (activeLine >= 0) {
+        const e = syncMap[activeLine];
+        // Intro/outro entries carry no element: leave the pane where it is.
+        return e.el ? centreOf(e.el, box) : box.scrollTop;
+      }
+      const first = syncMap.find((e) => e.el);
+      return first ? centreOf(first.el, box) - box.clientHeight * 0.15 : 0;
     }
     // Unsynced: hold at the top for the intro, reach the bottom before the outro, and
     // scroll evenly through the middle of the song (LYRIC_START..LYRIC_END).
@@ -579,8 +595,11 @@
     while (i + 1 < syncMap.length && syncMap[i + 1].t <= t) i++;
     if (i === activeLine) return;
     activeLine = i;
-    const activeEl = i >= 0 ? syncMap[i].el : null;
-    const activeIdx = activeEl ? lyricLines.indexOf(activeEl) : -1;
+    const entry = i >= 0 ? syncMap[i] : null;
+    const activeEl = entry ? entry.el : null;
+    // A null element is the intro (-1) or the outro (lyricLines.length): it clears the
+    // highlight, and its logical index still dims everything behind it.
+    const activeIdx = entry ? (activeEl ? lyricLines.indexOf(activeEl) : entry.line) : -1;
     lyricLines.forEach((el, n) => {
       el.classList.toggle("active", el === activeEl);
       el.classList.toggle("past", n < activeIdx);
@@ -607,23 +626,48 @@
   }
 
   /* ---------------------------------------------- lyric sync authoring */
+  // Authoring slot: -1 before the first mark (line zero) and after the outro mark,
+  // otherwise the lyric line the last press just stamped. This is the line that would
+  // be highlighted in playback, so the authoring view matches the result.
+  function syncActiveLine() {
+    if (!SYNC_MODE || outroMark != null || !syncMarks.length) return -1;
+    return syncMarks.length - 1;
+  }
   function updateSyncBar() {
     $("sync-bar").hidden = !SYNC_MODE;
     if (!SYNC_MODE) return;
-    $("sync-count").textContent = `${syncMarks.length}/${lyricLines.length}`;
-    lyricLines.forEach((el, n) => el.classList.toggle("sync-next", n === syncMarks.length));
+    const idx = syncActiveLine();
+    $("sync-count").textContent =
+      `${syncMarks.length}/${lyricLines.length}${outroMark != null ? " +outro" : ""}`;
+    lyricLines.forEach((el, n) => el.classList.toggle("active", n === idx));
   }
   function syncMark() {
-    if (syncMarks.length >= lyricLines.length) return;
-    syncMarks.push(Math.round(audio.currentTime * 100) / 100);
+    const t = Math.round(audio.currentTime * 100) / 100;
+    if (syncMarks.length < lyricLines.length) syncMarks.push(t);
+    else if (outroMark == null) outroMark = t;      // one extra slot: musical outro
+    else return;
     lastUserScroll = -Infinity;
     updateSyncBar();
   }
-  function syncUndo() { syncMarks.pop(); updateSyncBar(); }
+  function syncUndo() {
+    if (outroMark != null) outroMark = null;
+    else syncMarks.pop();
+    updateSyncBar();
+  }
   function syncSave() {
     const s = songs[current];
     if (!s) return;
-    const data = { version: 1, lines: syncMarks.map((time, i) => ({ time, text: lyricLines[i].dataset.text })) };
+    // Line zero at 0: a sync file exists, so nothing is highlighted until the first
+    // lyric line is due. The outro entry (line = lyricLines.length) clears the last
+    // line when the singing stops.
+    const data = {
+      version: 1,
+      lines: [
+        { time: 0, line: -1 },
+        ...syncMarks.map((time, i) => ({ time, text: lyricLines[i].dataset.text })),
+        ...(outroMark != null ? [{ time: outroMark, line: lyricLines.length }] : []),
+      ],
+    };
     const blob = new Blob([JSON.stringify(data, null, 2) + "\n"], { type: "application/json" });
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${s.id}.sync.json` });
     a.click();
