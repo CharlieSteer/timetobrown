@@ -62,6 +62,10 @@ img { display: block; }
   max-width: 1100px; margin: 0 auto;
   padding: 0 var(--gutter) calc(120px + env(safe-area-inset-bottom));
 }
+.coll { margin: 8px 0 28px; }
+.coll h1 { margin: 0; font-size: clamp(28px, 5vw, 44px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+.coll p { margin: 8px 0 0; color: var(--dim); max-width: 60ch; }
+.empty a { color: var(--fg); }
 .release { margin: 28px 0 8px; font: 12px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; }
 .release:first-child { margin-top: 0; }
 .tracks { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }

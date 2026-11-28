@@ -5,6 +5,16 @@
   const $ = (id) => document.getElementById(id);
   const audio = $("audio");
   const FULL_PATH = /^\/full\/?$/;
+  // Which page this is. "/" and "/full" are the main page; any other "/<id>" is a
+  // collection from library.json (e.g. /news). Unknown ids show a "nothing here" page.
+  const RESERVED = new Set(["full", "assets", "media", "api"]);
+  const route = (() => {
+    const path = location.pathname.replace(/\/+$/, "");
+    if (path === "" || path === "/index.html" || FULL_PATH.test(location.pathname)) return { kind: "main" };
+    const m = path.match(/^\/([a-z0-9-]{1,80})$/);
+    return m && !RESERVED.has(m[1]) ? { kind: "collection", id: m[1] } : { kind: "missing" };
+  })();
+  let collection = null;          // the collection object on a collection page
   const BONUS_TOGGLES = 10;       // shuffle toggles during one song that unlock /full
   let full = FULL_PATH.test(location.pathname); // also show "private" songs
   const SYNC_MODE = new URLSearchParams(location.search).has("sync");
@@ -102,6 +112,11 @@
     }
     library = lib;
     site = lib.site || {};
+    if (route.kind === "collection") {
+      collection = (lib.collections || []).find((c) => c.id === route.id) || null;
+    }
+    const pageName = collection ? collection.title || collection.id : route.kind === "missing" || route.kind === "collection" ? "Not found" : "";
+    document.title = pageName ? `${pageName} · ${site.title || "TTB?"}` : site.title || "TTB?";
     songs = visibleSongs();
     if (site.intro) document.querySelector("#intro span").innerHTML =
       esc(site.intro).replace(/\?$/, "<i>?</i>");
@@ -126,8 +141,19 @@
     }, wait);
   }
 
+  const songTime = (s) => Date.parse(s.added) || 0;
+
   function visibleSongs() {
     const vis = (s) => s.visibility || "public";
+    if (route.kind === "missing" || (route.kind === "collection" && !collection)) return [];
+    if (collection) {
+      // A collection lists its own songs (anything but hidden), in its own order.
+      const byId = new Map((library.songs || []).map((s) => [s.id, s]));
+      const members = (collection.songs || []).map((id) => byId.get(id)).filter((s) => s && vis(s) !== "hidden");
+      if (collection.order === "newest") members.sort((a, b) => songTime(b) - songTime(a));
+      if (collection.order === "oldest") members.sort((a, b) => songTime(a) - songTime(b));
+      return members;
+    }
     const list = (library.songs || []).filter((s) => vis(s) === "public" || (full && vis(s) === "private"));
     // Library order, but all public songs before any private ones.
     return [...list.filter((s) => vis(s) === "public"), ...list.filter((s) => vis(s) !== "public")];
@@ -136,7 +162,7 @@
   // Easter egg: toggling shuffle 10 times during one song soft-redirects to /full.
   // The URL changes in place and playback carries on; nothing reloads.
   function unlockFull() {
-    if (full || !library) return;
+    if (full || !library || route.kind !== "main") return;
     full = true;
     history.replaceState(history.state, "", "/full" + location.search + location.hash);
     const id = songs[current]?.id;
@@ -165,22 +191,41 @@
   function renderList() {
     const list = $("list");
     $("count").textContent = `${songs.length} track${songs.length === 1 ? "" : "s"}${full ? " · full" : ""}`;
-    if (!songs.length) { list.innerHTML = `<p class="empty">Nothing here yet.</p>`; return; }
+    const head = collection ? `
+      <header class="coll">
+        <h1>${esc(collection.title || collection.id)}</h1>
+        ${collection.description ? `<p>${esc(collection.description)}</p>` : ""}
+      </header>` : "";
+    if (!songs.length) {
+      list.innerHTML = head + (route.kind === "main" || collection
+        ? `<p class="empty">Nothing here yet.</p>`
+        : `<p class="empty">Nothing here. <a href="/">Back to TTB?</a></p>`);
+      return;
+    }
 
-    // Group by release only when releases are in use; keep library order.
-    const grouped = songs.some((s) => s.release);
+    // Date-ordered collections are grouped by day; the main page by release (when
+    // releases are in use); other collections are a flat list in their own order.
+    const byDay = collection && (collection.order === "newest" || collection.order === "oldest");
+    const byRelease = !collection && songs.some((s) => s.release);
     const groups = [];
     songs.forEach((s, i) => {
-      const key = grouped ? (s.release || "Singles") : "";
+      // On /full, private songs get their own group after every public one.
+      const key = byDay ? dayLabel(s.added)
+        : !collection && s.visibility === "private" ? "Bonus"
+        : byRelease ? (s.release || "Singles") : "";
       let g = groups.find((g) => g.key === key);
       if (!g) groups.push((g = { key, items: [] }));
       g.items.push(i);
     });
 
-    list.innerHTML = groups.map((g) => `
+    // Numbers restart per release, but run on across the days of a dated collection.
+    let n = 0;
+    list.innerHTML = head + groups.map((g) => {
+      if (!byDay) n = 0;
+      return `
       ${g.key ? `<h2 class="release">${esc(g.key)}</h2>` : ""}
-      <ol class="tracks">${g.items.map((i, n) => trackRow(songs[i], i, n + 1)).join("")}</ol>
-    `).join("");
+      <ol class="tracks">${g.items.map((i) => trackRow(songs[i], i, ++n)).join("")}</ol>`;
+    }).join("");
 
     renderPlays();
     list.querySelectorAll(".track").forEach((row) => {
@@ -195,6 +240,20 @@
           openSong(i, { play: true, from: row });
         }
       });
+    });
+  }
+
+  function dayLabel(iso) {
+    const t = Date.parse(iso);
+    if (!t) return "Undated";
+    const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    const diff = Math.round((day(new Date()) - day(new Date(t))) / 864e5);
+    if (diff === 0) return "Today";
+    if (diff === 1) return "Yesterday";
+    const d = new Date(t);
+    return d.toLocaleDateString("en-GB", {
+      weekday: "short", day: "numeric", month: "short",
+      ...(d.getFullYear() !== new Date().getFullYear() && { year: "numeric" }),
     });
   }
 
@@ -746,7 +805,7 @@
   $("p-download").addEventListener("click", () => current >= 0 && recordDownload(songs[current].id));
   $("shuffle").addEventListener("click", () => {
     shuffle = !shuffle; store.set("shuffle", shuffle); rebuildOrder(); applyToggles();
-    if (!full && current >= 0 && ++shuffleToggles >= BONUS_TOGGLES) unlockFull();
+    if (route.kind === "main" && !full && current >= 0 && ++shuffleToggles >= BONUS_TOGGLES) unlockFull();
   });
   $("loop").addEventListener("click", () => {
     loopMode = LOOP_MODES[(LOOP_MODES.indexOf(loopMode) + 1) % LOOP_MODES.length];

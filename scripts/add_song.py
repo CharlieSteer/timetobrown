@@ -17,6 +17,7 @@ original image is copied as-is.
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import os
 import re
@@ -30,7 +31,7 @@ SITE = ROOT / "site"
 MEDIA = SITE / "media"
 LIBRARY = SITE / "library.json"
 
-VISIBILITIES = ("public", "private", "hidden")
+VISIBILITIES = ("public", "private", "unlisted", "hidden")
 COVER_SIZE = 1200
 THUMB_SIZE = 320
 
@@ -343,7 +344,11 @@ def main() -> int:
     ap.add_argument("--artist")
     ap.add_argument("--subtitle")
     ap.add_argument("--release", help="EP / release name the song belongs to")
-    ap.add_argument("--visibility", choices=VISIBILITIES)
+    ap.add_argument("--visibility", choices=VISIBILITIES,
+                    help="public: main page; private: also /full; unlisted: only its "
+                         "collections; hidden: nowhere")
+    ap.add_argument("--collection", action="append", default=None, metavar="ID",
+                    help="add to a collection from library.json, e.g. news (repeatable)")
     ap.add_argument("--cover")
     ap.add_argument("--lyrics", help="lyrics in Markdown")
     ap.add_argument("--sync", help="lyrics timing JSON (see docs/LYRICS.md)")
@@ -385,12 +390,29 @@ def main() -> int:
     subtitle = field("subtitle", "Subtitle / featuring")
     release = field("release", "EP / release")
     while True:
-        visibility = field("visibility", "Visibility (public/private/hidden)", "public").lower()
+        visibility = field("visibility", "Visibility (public/private/unlisted/hidden)", "public").lower()
         if visibility in VISIBILITIES:
             break
         print(f"    ! choose one of {', '.join(VISIBILITIES)}")
         if not interactive:
             sys.exit(1)
+
+    known = [c["id"] for c in lib.get("collections", [])]
+    if args.collection is not None:
+        chosen = [c.strip() for c in args.collection if c.strip()]
+    elif interactive and known:
+        while True:
+            raw = ask(f"Collections ({', '.join(known)}; comma-separated)")
+            chosen = [c.strip() for c in raw.split(",") if c.strip()]
+            bad = [c for c in chosen if c not in known]
+            if not bad:
+                break
+            print(f"    ! unknown collection: {', '.join(bad)}")
+    else:
+        chosen = []
+    if unknown := [c for c in chosen if c not in known]:
+        sys.exit(f"error: unknown collection: {', '.join(unknown)} "
+                 f"(known: {', '.join(known) or 'none'})")
 
     def path_field(name: str, label: str, exts: tuple[str, ...]) -> Path | None:
         given = getattr(args, name)
@@ -429,6 +451,8 @@ def main() -> int:
         if value:
             print(f"  {label:<11} {value}")
     print(f"  visibility  {visibility}")
+    if chosen:
+        print(f"  collections {', '.join(chosen)}")
     print(f"  duration    {fmt_time(duration)}")
     print(f"  cover       {cover or '-'}")
     print(f"  lyrics      {lyrics or '-'}{'  (+ sync)' if sync else ''}")
@@ -449,6 +473,7 @@ def main() -> int:
             "subtitle": subtitle,
             "release": release,
             "visibility": visibility,
+            "added": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "duration": round(duration, 2) if duration else None,
             "audio": f"{rel}/{audio_name}",
             "cover": None,
@@ -470,6 +495,9 @@ def main() -> int:
         raise
 
     songs.append(entry)
+    for coll in lib.get("collections", []):
+        if coll["id"] in chosen and song_id not in coll.setdefault("songs", []):
+            coll["songs"].append(song_id)
     save_library(lib)
     print(f"\n  added '{title}' -> site/media/{song_id}/  (registered in site/library.json)\n")
     return 0

@@ -3,6 +3,17 @@
     "intro": "TTB?",
     "introDuration": 1800
   },
+  "collections": [
+    {
+      "id": "news",
+      "title": "Slop News",
+      "description": "The news of the last day or two, as songs. Newest first.",
+      "order": "newest",
+      "songs": [
+        "model-drop"
+      ]
+    }
+  ],
   "songs": [
     {
       "id": "no-sauce",
@@ -11,6 +22,7 @@
       "subtitle": "",
       "release": "",
       "visibility": "public",
+      "added": "2026-11-23T12:52:11Z",
       "duration": 156.79,
       "audio": "media/no-sauce/no-sauce.mp3",
       "cover": "media/no-sauce/cover.jpg",
@@ -25,6 +37,7 @@
       "subtitle": "",
       "release": "",
       "visibility": "public",
+      "added": "2026-11-23T12:52:11Z",
       "duration": 225.62,
       "audio": "media/fluckboy/fluckboy.mp3",
       "cover": "media/fluckboy/cover.jpg",
@@ -39,6 +52,7 @@
       "subtitle": "",
       "release": "",
       "visibility": "public",
+      "added": "2026-11-23T12:52:11Z",
       "duration": 192.84,
       "audio": "media/doggystyle/doggystyle.mp3",
       "cover": "media/doggystyle/cover.jpg",
@@ -53,6 +67,7 @@
       "subtitle": "",
       "release": "",
       "visibility": "public",
+      "added": "2026-11-23T12:52:11Z",
       "duration": 169.63,
       "audio": "media/dn/dn.mp3",
       "cover": "media/dn/cover.jpg",
@@ -67,6 +82,7 @@
       "subtitle": "",
       "release": "",
       "visibility": "private",
+      "added": "2026-11-23T12:52:11Z",
       "duration": 181.99,
       "audio": "media/a-hundred-little-fuckers/a-hundred-little-fuckers.mp3",
       "cover": "media/a-hundred-little-fuckers/cover.jpg",
@@ -81,6 +97,7 @@
       "subtitle": "featuring hugh",
       "release": "TTB Jacob",
       "visibility": "public",
+      "added": "2026-11-26T12:33:55Z",
       "duration": 194.61,
       "audio": "media/plus-percent/plus-percent.mp3",
       "cover": "media/plus-percent/cover.jpg",
@@ -95,6 +112,7 @@
       "subtitle": "",
       "release": "Slop News",
       "visibility": "public",
+      "added": "2026-11-26T15:16:33Z",
       "duration": 105.19,
       "audio": "media/model-drop/model-drop.mp3",
       "cover": "media/model-drop/cover.jpg",
@@ -109,6 +127,7 @@
       "subtitle": "",
       "release": "",
       "visibility": "public",
+      "added": "2026-11-26T16:39:44Z",
       "duration": 252.02,
       "audio": "media/cyhmn/cyhmn.mp3",
       "cover": "media/cyhmn/cover.jpg",

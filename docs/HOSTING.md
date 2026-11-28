@@ -32,6 +32,7 @@ The project ships **content only** — no server config, no deploy script.
 | --- | --- |
 | `https://www.timetobrown.men/` | Serves `site/index.html` (public songs only). |
 | `https://www.timetobrown.men/full` and `/full/` | Also serves `site/index.html`; the JS then shows songs marked `private`. A bonus link, **not** access control. |
+| `https://www.timetobrown.men/<collection>` and `/<collection>/` (e.g. `/news`) | Also serves `site/index.html`; the JS shows that collection from `library.json`, or "Nothing here" for unknown ids. **Requested, see §8.** |
 | `https://www.timetobrown.men/#<song-id>` | Client-side deep link; the server needs nothing. |
 | `https://timetobrown.men/*` | 301 to `https://www.timetobrown.men/*`. |
 | `http://*` | 301 to HTTPS. |
@@ -39,7 +40,8 @@ The project ships **content only** — no server config, no deploy script.
 | `POST /api/play/<id>`, `POST /api/download/<id>` | Counter events → `204`, appended to the events log. **Requested, see §7.** |
 | `GET /api/plays.json` | Public play counts, `no-cache`. **Requested, see §7.** |
 
-Any other path returns 404. There is no SPA fallback beyond `/` and `/full`.
+Any other path returns 404. There is no SPA fallback beyond `/`, `/full` and, once §8 is in,
+single-segment collection paths.
 
 **Visibility is presentation, not access control.** Every file under `site/media/` is publicly
 fetchable, including the `private` song's audio and lyrics. That is intended.
@@ -305,4 +307,52 @@ Remove the test events afterwards:
 2. Run `docker exec ttb-web nginx -s reopen`. `sed -i` replaces the file, and nginx would
    otherwise keep writing to the old one.
 3. The next `aggregate` run sees the replaced log and recounts everything from scratch.
+
+---
+
+## 8. Collection pages such as `/news` (requested 2026-11-27, not yet live)
+
+The site now has **collections**: song lists with their own URL, defined in `library.json`
+(`"collections": [{"id": "news", ...}]`). The first one is `/news`, a daily news feed. Albums and
+playlists will follow. Today `/news` returns 404 at the origin, because nginx only routes `/` and
+`/full` to the page.
+
+### 8.1 What's needed
+
+Serve `index.html` for **any single-segment lowercase path**, with or without a trailing slash,
+except the reserved directories. The JS decides what the page shows, so **new collections need no
+further config change**: adding one is a content-only `library.json` edit, deployed by CI.
+
+```nginx
+# Collection pages: /news, /news/, /some-playlist ... -> the page shell.
+# Keep this AFTER the existing /full location; nginx uses the first matching regex.
+location ~ ^/(?!(?:assets|media|api)/?$)[a-z0-9-]{1,80}/?$ {
+    # same headers as the existing "/" and "/full" locations:
+    add_header Cache-Control "no-cache" always;
+    # + the CSP / X-Content-Type-Options / Referrer-Policy / HSTS lines used there
+    try_files /index.html =404;
+}
+```
+
+- **Must not change:** `/library.json`, `/index.html`, `/assets/*`, `/media/*`, `/api/*` and
+  `/full` all behave exactly as now. The regex doesn't match anything containing a `.` or a second
+  `/`.
+- **Trade-off:** an unknown slug such as `/whatever` now returns **200**, and the page says
+  "Nothing here", instead of a 404. That is the price of not touching the config per collection.
+  If a real 404 is preferred, use an explicit list instead, e.g. `location ~ ^/(news)/?$`, and
+  accept a config change for each new collection.
+- **Indexing:** no `noindex` is needed. Unlike `/full`, collections are meant to be found.
+
+### 8.2 Verification
+
+```bash
+curl -sI https://www.timetobrown.men/news  | head -n1                 # HTTP/2 200
+curl -sI https://www.timetobrown.men/news/ | head -n1                 # HTTP/2 200
+curl -s  https://www.timetobrown.men/news | grep -c '/assets/app.js'  # 1 (the page shell)
+curl -s -o /dev/null -w '%{http_code}\n' https://www.timetobrown.men/media/nope.mp3   # 404
+curl -s -o /dev/null -w '%{http_code}\n' https://www.timetobrown.men/a/b             # 404
+```
+
+Then check in a browser that `/news` shows "Slop News" with **model drop**, and that `/` still
+lists model drop too.
 

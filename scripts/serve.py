@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Local preview server for site/ that mirrors the production nginx config:
 
-  * /full and /full/ serve index.html
+  * /full and every collection path (/news, /news/, ...) serve index.html
   * HTTP Range requests (needed for seeking in audio)
   * the play/download counter API, backed by .dev-data/ and scripts/ttb_counts.py:
       POST /api/play/<id>, POST /api/download/<id>  -> 204, appended to the events log
@@ -26,6 +26,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "site"
 DATA = ROOT / ".dev-data"
 EVENT = re.compile(r"^/api/(play|download)/([a-z0-9-]{1,80})$")
+PAGE = re.compile(r"^/([a-z0-9-]{1,80})/?(?:[?#].*)?$")
+RESERVED = {"assets", "media", "api"}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -61,7 +63,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def translate_path(self, path):
-        if re.match(r"^/full/?(\?.*)?$", path):
+        # /full and any collection path (/news, /news/) serve the page shell.
+        m = PAGE.match(path)
+        if m and m.group(1) not in RESERVED:
             path = "/index.html"
         return super().translate_path(path)
 

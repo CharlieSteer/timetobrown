@@ -56,6 +56,15 @@ The central config file:
 ```json
 {
   "site": { "intro": "TTB?", "introDuration": 1800 },
+  "collections": [
+    {
+      "id": "news",
+      "title": "Slop News",
+      "description": "The news of the last day or two, as songs. Newest first.",
+      "order": "newest",
+      "songs": ["model-drop"]
+    }
+  ],
   "songs": [
     {
       "id": "dn",
@@ -64,6 +73,7 @@ The central config file:
       "subtitle": "",
       "release": "",
       "visibility": "public",
+      "added": "2026-11-23T12:52:11Z",
       "duration": 169.63,
       "audio": "media/dn/dn.mp3",
       "cover": "media/dn/cover.jpg",
@@ -75,21 +85,45 @@ The central config file:
 }
 ```
 
-- **Order:** songs appear in array order, except that all public songs come before any private
-  ones on `/full`. Reorder the entries to reorder the list.
+- **Order:** on the main page, songs appear in array order, grouped by release. On `/full`, private
+  songs come last, under a "Bonus" heading. Reorder the entries to reorder the list.
 - **`id`:** the play and download counts are keyed by it, so don't rename it once a song is live.
 - **`visibility`** decides where a song is listed:
 
-  | Value | `/` | `/full` |
-  | --- | --- | --- |
-  | `public` | listed | listed |
-  | `private` | not listed | listed, with a "bonus" tag |
-  | `hidden` | not listed | not listed (stays registered) |
+  | Value | `/` | `/full` | its collections |
+  | --- | --- | --- | --- |
+  | `public` | listed | listed | listed |
+  | `private` | not listed | listed, under "Bonus" | listed |
+  | `unlisted` | not listed | not listed | listed |
+  | `hidden` | not listed | not listed | not listed (stays registered) |
 
   `/full` is a bonus link, not access control. Every file is still publicly fetchable.
+  To move a song so it appears *only* in its collections, e.g. only on `/news`, set it to `unlisted`.
+- **`added`:** when the song was added (UTC). `add_song.py` sets it, and newest-first collections
+  sort by it.
 - **`release`:** set this to group the list under EP headings. Songs without one go under "Singles".
   While no song has a release, the list is flat.
 - **`introDuration`:** the minimum time, in milliseconds, the "TTB?" intro stays up before it fades.
+
+### Collections
+
+A collection is a list of songs with its own URL: `/<id>`, e.g. `/news`. It suits playlists,
+albums and the daily news feed. Songs can belong to several collections and to the main page at
+the same time.
+
+- **`id`** is the URL path: lowercase letters, digits and `-`. `full`, `assets`, `media` and `api`
+  are reserved.
+- **`title`** and **`description`** (optional) form the page heading.
+- **`songs`** lists song ids. `add_song.py` asks which collections to add a new song to, or takes
+  `--collection news`.
+- **`order`**:
+  - `"newest"` sorts by `added`, newest first, under day headings ("Today", "Yesterday", …).
+  - `"oldest"` is the reverse.
+  - Anything else, or no `order`, uses the order of `songs`. That suits playlists and albums.
+- The player's next, previous, shuffle and loop-all only move within the collection that's open.
+  Play counts are shared across every page.
+- A new collection needs only a `library.json` edit; no server change is needed. Unknown paths show
+  "Nothing here".
 
 ## Preview locally
 

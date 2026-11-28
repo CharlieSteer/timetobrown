@@ -1,0 +1,82 @@
+# Slop Factory — timetobrown PR review (installed copy; source: slopfactory/deploy,
+# docs/19). Change it here, then install with
+#   apply-templates.sh --timetobrown-dir <project>
+#
+# Approves a pull request automatically when it only adds or updates songs, and
+# requests changes when it touches anything else (app code, styles, the shell page,
+# scripts, workflows, docs). The classifier is deploy/github/scripts/song-only-pr.py,
+# installed as .github/scripts/song-only-pr.py.
+#
+# Why this event and why no head checkout: `pull_request_target` runs the workflow
+# from the BASE branch with a write token, so a PR cannot rewrite the logic that
+# reviews it. This job never checks out or executes the PR's code — it reads the
+# changed-file list and two JSON blobs through the API and decides. That is the only
+# safe way to auto-approve a PR from a fork or from a collaborator.
+#
+# This approves; it does not merge. Merging stays a human act (or GitHub auto-merge,
+# once branch protection is available — see docs/20 §11).
+name: pr-song-review
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-song-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  classify:
+    if: ${{ github.event.pull_request.draft == false }}
+    runs-on: ubuntu-latest
+    steps:
+      # The base ref only. Never the PR head.
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+
+      - name: Classify the change
+        id: classify
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set +e
+          python3 .github/scripts/song-only-pr.py \
+            --repo "$GITHUB_REPOSITORY" --pr "$PR" --base "$BASE" --head "$HEAD" \
+            --summary-out "$RUNNER_TEMP/summary.md"
+          verdict=$(cat "$RUNNER_TEMP/summary.md.verdict" 2>/dev/null || echo error)
+          echo "verdict=$verdict" >> "$GITHUB_OUTPUT"
+
+      - name: Review and label
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          VERDICT: ${{ steps.classify.outputs.verdict }}
+        run: |
+          set -euo pipefail
+          body=$(cat "$RUNNER_TEMP/summary.md" 2>/dev/null || echo "the classifier did not run")
+          gh label create needs-review -R "$GITHUB_REPOSITORY" \
+            --color F9D0C4 --description "Not song-only: needs a human" >/dev/null 2>&1 || true
+
+          if [ "$VERDICT" = "allowed" ]; then
+            event=APPROVE
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/needs-review" >/dev/null 2>&1 || true
+          else
+            event=REQUEST_CHANGES
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/labels" \
+              -f 'labels[]=needs-review' >/dev/null
+          fi
+
+          # The newest review from this actor supersedes the previous one, so a fixed
+          # pull request flips from REQUEST_CHANGES to APPROVE without a dismissal call.
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
+            -f event="$event" -f body="$body" >/dev/null
+          echo "review submitted: $event"
