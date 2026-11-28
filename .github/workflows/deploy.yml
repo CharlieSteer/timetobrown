@@ -28,6 +28,11 @@ on:
     branches: [main]
     paths:
       - "site/**"
+  # A merge made with the Actions token does not emit a push event, so the reviewer
+  # merging a song PR would otherwise publish nothing. Its run finishing is the signal.
+  workflow_run:
+    workflows: [pr-song-review]
+    types: [completed]
   workflow_dispatch:
 
 concurrency:
