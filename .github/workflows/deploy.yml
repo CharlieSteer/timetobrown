@@ -98,6 +98,22 @@ jobs:
           [ "$code" = 200 ] || { echo "home page returned $code"; exit 1; }
           echo "home page 200"
 
+          # Assets are not fingerprinted, so a stale edge copy is a silent failure:
+          # the page loads, the old JS runs. Compare the bytes that are actually served.
+          local_js=$(sha256sum site/assets/app.js | cut -d' ' -f1)
+          remote_js=""
+          for _ in $(seq 1 6); do
+            remote_js=$(curl -fsS --max-time 15 https://www.timetobrown.men/assets/app.js \
+              | sha256sum | cut -d' ' -f1 || true)
+            [ "$remote_js" = "$local_js" ] && break
+            sleep 5
+          done
+          if [ "$remote_js" != "$local_js" ]; then
+            echo "app.js is stale at the edge (local $local_js, live ${remote_js:-none})"
+            exit 1
+          fi
+          echo "app.js matches"
+
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 \
             -H 'Range: bytes=0-1023' https://www.timetobrown.men/media/dn/dn.mp3)
           [ "$code" = 206 ] || { echo "range request returned $code"; exit 1; }
