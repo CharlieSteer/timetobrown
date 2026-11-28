@@ -148,6 +148,21 @@
       "thumb": "media/three-out-of-ten/thumb.jpg",
       "lyrics": "media/three-out-of-ten/lyrics.md",
       "sync": null
+    },
+    {
+      "id": "pumped",
+      "title": "pumped",
+      "artist": "hugh ft jacob",
+      "subtitle": "",
+      "release": "",
+      "visibility": "public",
+      "added": "2026-11-28T05:39:21Z",
+      "duration": 171.55,
+      "audio": "media/pumped/pumped.mp3",
+      "cover": "media/pumped/cover.jpg",
+      "thumb": "media/pumped/thumb.jpg",
+      "lyrics": "media/pumped/lyrics.md",
+      "sync": null
     }
   ]
 }
