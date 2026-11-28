@@ -7,6 +7,9 @@ The web server appends one line per event to an events log (see docs/HOSTING.md,
     <unix-seconds.millis> <play|download> <song-id>
     1764000000.123 play dn
 
+Ids beginning `probe-` are ignored: the install gate uses them to prove the beacon
+path without touching a real song's count.
+
 This tool folds new log lines into a small state file and publishes the public
 play counts. It is incremental (remembers its byte offset) and idempotent, so it
 is cheap to run every minute. The events log is the source of truth: if the
@@ -93,6 +96,11 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
                 for raw in chunk[:end].decode("utf-8", "replace").splitlines():
                     m = LINE.match(raw.strip())
                     if m:
+                        # `probe-*` ids are written by the install gate to prove the
+                        # beacon path end to end. They are never plays and must never
+                        # be counted, so the gate needs no log surgery.
+                        if m.group(3).startswith("probe-"):
+                            continue
                         bucket = state[KINDS[m.group(2)]]
                         bucket[m.group(3)] = bucket.get(m.group(3), 0) + 1
                 pos["offset"] += end
