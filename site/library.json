@@ -163,6 +163,21 @@
       "thumb": "media/pumped/thumb.jpg",
       "lyrics": "media/pumped/lyrics.md",
       "sync": null
+    },
+    {
+      "id": "whats-going-on-here",
+      "title": "What's Going On Here?",
+      "artist": "jacob",
+      "subtitle": "featuring Ben",
+      "release": "TTB Jacob",
+      "visibility": "public",
+      "added": "2026-11-30T21:13:49Z",
+      "duration": 185.06,
+      "audio": "media/whats-going-on-here/whats-going-on-here.mp3",
+      "cover": "media/whats-going-on-here/cover.jpg",
+      "thumb": "media/whats-going-on-here/thumb.jpg",
+      "lyrics": "media/whats-going-on-here/lyrics.md",
+      "sync": null
     }
   ]
 }
