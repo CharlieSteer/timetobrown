@@ -73,6 +73,10 @@
   let library = null;      // library.json as loaded
   let songs = [];          // songs visible on this page, in library order
   let shuffleToggles = 0;  // shuffle presses during the current song
+  // What the listener asked for, which is not the same as what the element is doing:
+  // Android pauses media when the screen locks, and refuses a programmatic play() while
+  // the page is backgrounded. Keeping the intent lets us resume on the way back.
+  let wantPlay = false;
   let order = [];          // play order (indices into songs)
   let current = -1;        // index into songs
   let lyricLines = [];     // DOM nodes of lyric lines for the current song
@@ -129,7 +133,13 @@
     hideIntro();
     loadStats();
     setInterval(() => { if (!document.hidden) loadStats(); }, STATS_REFRESH);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) loadStats(); });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) return;
+      loadStats();
+      // Screen unlocked or tab foregrounded: if the listener had not paused, pick the
+      // song up where the OS left it. This is what was missing on Android.
+      if (wantPlay && audio.paused && current >= 0) playAudio();
+    });
   }
 
   function hideIntro() {
@@ -307,7 +317,7 @@
       history.pushState({ ttb: true }, "", "#" + s.id);
     }
     showPlayer(from);
-    if (play) audio.play().catch(() => {});
+    if (play) playAudio();
   }
 
   function loadSong(i) {
@@ -402,7 +412,7 @@
     if (pos >= order.length) {
       // End of the playlist: loop-all starts the same order again (a shuffled order is kept,
       // so every song gets played once per round); loop-off stops.
-      if (auto && loopMode === "off") { audio.pause(); setTime(0); resetPass(0); return; }
+      if (auto && loopMode === "off") { pauseAudio(); setTime(0); resetPass(0); return; }
       pos = 0;
     }
     if (pos < 0) pos = order.length - 1;
@@ -410,12 +420,28 @@
     const wasPlaying = auto || !audio.paused;
     loadSong(i);
     if (!$("player").hidden) history.replaceState({ ttb: true }, "", "#" + songs[i].id);
-    if (wasPlaying) audio.play().catch(() => {});
+    if (wasPlaying) playAudio();
+  }
+
+  // Play with intent. A rejection is expected rather than exceptional on a locked
+  // Android screen, so retry briefly and keep the intent: the visibility handler below
+  // is the last line of defence when the retries are spent.
+  function playAudio(attempt = 0) {
+    wantPlay = true;
+    audio.play().catch(() => {
+      if (!wantPlay || attempt >= 3) return;
+      setTimeout(() => { if (wantPlay) playAudio(attempt + 1); }, 700 * (attempt + 1));
+    });
+  }
+
+  function pauseAudio() {
+    wantPlay = false;
+    audio.pause();
   }
 
   function togglePlay() {
     if (current < 0) { if (songs.length) openSong(order[0] ?? 0, { play: true }); return; }
-    if (audio.paused) audio.play().catch(() => {}); else audio.pause();
+    if (audio.paused) playAudio(); else pauseAudio();
   }
 
   const seekBy = (d) => {
@@ -787,8 +813,8 @@
   if ("mediaSession" in navigator) {
     const ms = navigator.mediaSession;
     const on = (a, f) => { try { ms.setActionHandler(a, f); } catch { /* unsupported */ } };
-    on("play", () => audio.play());
-    on("pause", () => audio.pause());
+    on("play", () => playAudio());
+    on("pause", () => pauseAudio());
     on("previoustrack", () => step(-1));
     on("nexttrack", () => step(1));
     on("seekbackward", (d) => seekBy(-(d.seekOffset || 10)));
@@ -882,7 +908,7 @@
     if (line && line.dataset.t && !SYNC_MODE) {
       setTime(Number(line.dataset.t));
       lastUserScroll = -Infinity;
-      if (audio.paused) audio.play().catch(() => {});
+      if (audio.paused) playAudio();
     }
   });
 
