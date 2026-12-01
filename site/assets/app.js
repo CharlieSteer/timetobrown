@@ -19,7 +19,7 @@
   let full = FULL_PATH.test(location.pathname); // also show "private" songs
   const SYNC_MODE = new URLSearchParams(location.search).has("sync");
   const USER_SCROLL_HOLD = 4000; // ms the lyrics stay where the user put them
-  const LYRIC_START = 0.15, LYRIC_END = 0.85;   // unsynced scroll window, as fractions of the song
+  const LYRIC_START = 0.05, LYRIC_END = 0.95;   // unsynced scroll window, as fractions of the song
   const PLAY_THRESHOLD = 30;      // seconds listened (or half a short track) = one play
   const STATS_URL = "/api/plays.json";
   const STATS_REFRESH = 60000;    // ms between play-count refreshes

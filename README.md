@@ -157,8 +157,8 @@ scripts/ttb_counts.py report --state .dev-data/state.json --library site/library
   "bonus tracks unlocked" notice shows briefly. Once unlocked, `/full` stays on for that visit.
 - Keyboard: **Space** plays/pauses, **←/→** skip 10s, **Esc** closes the player.
 - **Lyrics:** a sync file may bracket the song with an intro entry (`line: -1`, nothing lit) and an
-  outro entry (`line: N`, clears the last line). Without a sync file, the lyrics stay at the top for the first 15% of the song,
-  scroll evenly through the middle 70%, and reach the end with 15% to go, to allow for an intro
+  outro entry (`line: N`, clears the last line). Without a sync file, the lyrics stay at the top for the first 5% of the song,
+  scroll evenly through the middle 90%, and reach the end with 5% to go, to allow for an intro
   and outro. With a sync file, the current line is highlighted and centred, and clicking a line
   jumps to it. If you scroll the lyrics yourself,
   auto-scroll pauses for 4 seconds. See [docs/LYRICS.md](docs/LYRICS.md), including the `?sync`
