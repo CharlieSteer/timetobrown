@@ -178,6 +178,21 @@
       "thumb": "media/whats-going-on-here/thumb.jpg",
       "lyrics": "media/whats-going-on-here/lyrics.md",
       "sync": null
+    },
+    {
+      "id": "toga-season",
+      "title": "toga season",
+      "artist": "toga boys",
+      "subtitle": "",
+      "release": "",
+      "visibility": "public",
+      "added": "2026-12-05T11:44:06Z",
+      "duration": 145.44,
+      "audio": "media/toga-season/toga-season.mp3",
+      "cover": "media/toga-season/cover.jpg",
+      "thumb": "media/toga-season/thumb.jpg",
+      "lyrics": "media/toga-season/lyrics.md",
+      "sync": null
     }
   ]
 }
