@@ -150,6 +150,8 @@ scripts/ttb_counts.py report --state .dev-data/state.json --library site/library
     - **one**: repeats the current song.
     - **off**: stops after the last song.
   - volume
+- **Order:** the queue is the page itself — Singles, then each release, then Bonus on `/full` — so
+  the next track is always the one below the current one, never the order songs were added in.
 - **Shuffle** picks one random order when it's switched on, and loop-all replays that same order
   every round. Every song is played once per round, so none is favoured.
 - **Easter egg:** toggling shuffle 10 times during one song switches to `/full` in place, without

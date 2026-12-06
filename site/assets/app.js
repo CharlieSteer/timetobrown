@@ -200,6 +200,31 @@
   }
 
   /* ----------------------------------------------------------------- list */
+  // One source of truth for what the page shows, used by the renderer AND by the play
+  // order: a song plays next to the one below it on screen, not next in the library.
+  function songGroups() {
+    // Date-ordered collections are grouped by day; the main page by release (when
+    // releases are in use); other collections are a flat list in their own order.
+    const byDay = collection && (collection.order === "newest" || collection.order === "oldest");
+    const byRelease = !collection && songs.some((s) => s.release);
+    const groups = [];
+    songs.forEach((s, i) => {
+      // On /full, private songs get their own group after every public one.
+      const key = byDay ? dayLabel(s.added)
+        : !collection && s.visibility === "private" ? "Bonus"
+        : byRelease ? (s.release || "Singles") : "";
+      let g = groups.find((g) => g.key === key);
+      if (!g) groups.push((g = { key, items: [] }));
+      g.items.push(i);
+    });
+    return { groups, byDay };
+  }
+
+  // The order the page reads top to bottom.
+  function displayOrder() {
+    return songGroups().groups.flatMap((g) => g.items);
+  }
+
   function renderList() {
     const list = $("list");
     $("count").textContent = `${songs.length} track${songs.length === 1 ? "" : "s"}${full ? " · full" : ""}`;
@@ -215,20 +240,7 @@
       return;
     }
 
-    // Date-ordered collections are grouped by day; the main page by release (when
-    // releases are in use); other collections are a flat list in their own order.
-    const byDay = collection && (collection.order === "newest" || collection.order === "oldest");
-    const byRelease = !collection && songs.some((s) => s.release);
-    const groups = [];
-    songs.forEach((s, i) => {
-      // On /full, private songs get their own group after every public one.
-      const key = byDay ? dayLabel(s.added)
-        : !collection && s.visibility === "private" ? "Bonus"
-        : byRelease ? (s.release || "Singles") : "";
-      let g = groups.find((g) => g.key === key);
-      if (!g) groups.push((g = { key, items: [] }));
-      g.items.push(i);
-    });
+    const { groups, byDay } = songGroups();
 
     // Numbers restart per release, but run on across the days of a dated collection.
     let n = 0;
@@ -299,7 +311,8 @@
 
   /* --------------------------------------------------------------- player */
   function rebuildOrder() {
-    const all = songs.map((_, i) => i);
+    // Play in the order shown: Singles, then each release, then Bonus on /full.
+    const all = displayOrder();
     if (!shuffle) { order = all; return; }
     const rest = all.filter((i) => i !== current);
     for (let i = rest.length - 1; i > 0; i--) {
