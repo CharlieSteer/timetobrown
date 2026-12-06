@@ -253,6 +253,21 @@
       "thumb": "media/localhost/thumb.jpg",
       "lyrics": "media/localhost/lyrics.md",
       "sync": null
+    },
+    {
+      "id": "two-of-a-kind",
+      "title": "two of a kind",
+      "artist": "hughyyy",
+      "subtitle": "",
+      "release": "",
+      "visibility": "public",
+      "added": "2026-12-06T02:02:19Z",
+      "duration": 176.04,
+      "audio": "media/two-of-a-kind/two-of-a-kind.mp3",
+      "cover": "media/two-of-a-kind/cover.jpg",
+      "thumb": "media/two-of-a-kind/thumb.jpg",
+      "lyrics": "media/two-of-a-kind/lyrics.md",
+      "sync": null
     }
   ]
 }
