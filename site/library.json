@@ -193,6 +193,66 @@
       "thumb": "media/toga-season/thumb.jpg",
       "lyrics": "media/toga-season/lyrics.md",
       "sync": null
+    },
+    {
+      "id": "reward-hack",
+      "title": "reward hack",
+      "artist": "hughyyy",
+      "subtitle": "",
+      "release": "",
+      "visibility": "private",
+      "added": "2026-12-06T01:35:13Z",
+      "duration": 164.64,
+      "audio": "media/reward-hack/reward-hack.mp3",
+      "cover": "media/reward-hack/cover.jpg",
+      "thumb": "media/reward-hack/thumb.jpg",
+      "lyrics": "media/reward-hack/lyrics.md",
+      "sync": null
+    },
+    {
+      "id": "code-red",
+      "title": "code red",
+      "artist": "hughyyy",
+      "subtitle": "",
+      "release": "",
+      "visibility": "private",
+      "added": "2026-12-06T01:35:14Z",
+      "duration": 179.64,
+      "audio": "media/code-red/code-red.mp3",
+      "cover": "media/code-red/cover.jpg",
+      "thumb": "media/code-red/thumb.jpg",
+      "lyrics": "media/code-red/lyrics.md",
+      "sync": null
+    },
+    {
+      "id": "keep-change",
+      "title": "keep // change",
+      "artist": "hughyyy",
+      "subtitle": "",
+      "release": "",
+      "visibility": "private",
+      "added": "2026-12-06T01:35:15Z",
+      "duration": 174.43,
+      "audio": "media/keep-change/keep-change.mp3",
+      "cover": "media/keep-change/cover.jpg",
+      "thumb": "media/keep-change/thumb.jpg",
+      "lyrics": "media/keep-change/lyrics.md",
+      "sync": null
+    },
+    {
+      "id": "localhost",
+      "title": "localhost",
+      "artist": "hughyyy",
+      "subtitle": "",
+      "release": "",
+      "visibility": "private",
+      "added": "2026-12-06T01:35:15Z",
+      "duration": 174.72,
+      "audio": "media/localhost/localhost.mp3",
+      "cover": "media/localhost/cover.jpg",
+      "thumb": "media/localhost/thumb.jpg",
+      "lyrics": "media/localhost/lyrics.md",
+      "sync": null
     }
   ]
 }
