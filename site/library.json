@@ -28,7 +28,7 @@
       "cover": "media/no-sauce/cover.jpg",
       "thumb": "media/no-sauce/thumb.jpg",
       "lyrics": "media/no-sauce/lyrics.md",
-      "sync": null
+      "sync": "media/no-sauce/lyrics.sync.json"
     },
     {
       "id": "fluckboy",
@@ -43,7 +43,7 @@
       "cover": "media/fluckboy/cover.jpg",
       "thumb": "media/fluckboy/thumb.jpg",
       "lyrics": "media/fluckboy/lyrics.md",
-      "sync": null
+      "sync": "media/fluckboy/lyrics.sync.json"
     },
     {
       "id": "doggystyle",
@@ -58,7 +58,7 @@
       "cover": "media/doggystyle/cover.jpg",
       "thumb": "media/doggystyle/thumb.jpg",
       "lyrics": "media/doggystyle/lyrics.md",
-      "sync": null
+      "sync": "media/doggystyle/lyrics.sync.json"
     },
     {
       "id": "dn",
@@ -73,7 +73,7 @@
       "cover": "media/dn/cover.jpg",
       "thumb": "media/dn/thumb.jpg",
       "lyrics": "media/dn/lyrics.md",
-      "sync": null
+      "sync": "media/dn/lyrics.sync.json"
     },
     {
       "id": "a-hundred-little-fuckers",
@@ -88,7 +88,7 @@
       "cover": "media/a-hundred-little-fuckers/cover.jpg",
       "thumb": "media/a-hundred-little-fuckers/thumb.jpg",
       "lyrics": "media/a-hundred-little-fuckers/lyrics.md",
-      "sync": null
+      "sync": "media/a-hundred-little-fuckers/lyrics.sync.json"
     },
     {
       "id": "plus-percent",
@@ -103,7 +103,7 @@
       "cover": "media/plus-percent/cover.jpg",
       "thumb": "media/plus-percent/thumb.jpg",
       "lyrics": "media/plus-percent/lyrics.md",
-      "sync": null
+      "sync": "media/plus-percent/lyrics.sync.json"
     },
     {
       "id": "model-drop",
@@ -118,7 +118,7 @@
       "cover": "media/model-drop/cover.jpg",
       "thumb": "media/model-drop/thumb.jpg",
       "lyrics": "media/model-drop/lyrics.md",
-      "sync": null
+      "sync": "media/model-drop/lyrics.sync.json"
     },
     {
       "id": "cyhmn",
@@ -133,7 +133,7 @@
       "cover": "media/cyhmn/cover.jpg",
       "thumb": "media/cyhmn/thumb.jpg",
       "lyrics": "media/cyhmn/lyrics.md",
-      "sync": null
+      "sync": "media/cyhmn/lyrics.sync.json"
     },
     {
       "id": "three-out-of-ten",
@@ -147,7 +147,7 @@
       "cover": "media/three-out-of-ten/cover.jpg",
       "thumb": "media/three-out-of-ten/thumb.jpg",
       "lyrics": "media/three-out-of-ten/lyrics.md",
-      "sync": null
+      "sync": "media/three-out-of-ten/lyrics.sync.json"
     },
     {
       "id": "pumped",
@@ -192,7 +192,7 @@
       "cover": "media/toga-season/cover.jpg",
       "thumb": "media/toga-season/thumb.jpg",
       "lyrics": "media/toga-season/lyrics.md",
-      "sync": null
+      "sync": "media/toga-season/lyrics.sync.json"
     },
     {
       "id": "reward-hack",
@@ -207,7 +207,7 @@
       "cover": "media/reward-hack/cover.jpg",
       "thumb": "media/reward-hack/thumb.jpg",
       "lyrics": "media/reward-hack/lyrics.md",
-      "sync": null
+      "sync": "media/reward-hack/lyrics.sync.json"
     },
     {
       "id": "code-red",
@@ -222,7 +222,7 @@
       "cover": "media/code-red/cover.jpg",
       "thumb": "media/code-red/thumb.jpg",
       "lyrics": "media/code-red/lyrics.md",
-      "sync": null
+      "sync": "media/code-red/lyrics.sync.json"
     },
     {
       "id": "keep-change",
@@ -237,7 +237,7 @@
       "cover": "media/keep-change/cover.jpg",
       "thumb": "media/keep-change/thumb.jpg",
       "lyrics": "media/keep-change/lyrics.md",
-      "sync": null
+      "sync": "media/keep-change/lyrics.sync.json"
     },
     {
       "id": "localhost",
@@ -252,7 +252,7 @@
       "cover": "media/localhost/cover.jpg",
       "thumb": "media/localhost/thumb.jpg",
       "lyrics": "media/localhost/lyrics.md",
-      "sync": null
+      "sync": "media/localhost/lyrics.sync.json"
     },
     {
       "id": "two-of-a-kind",

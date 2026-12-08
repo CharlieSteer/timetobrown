@@ -1,0 +1,241 @@
+{
+  "version": 1,
+  "lines": [
+    {
+      "time": 0,
+      "line": -1
+    },
+    {
+      "time": 5.54,
+      "text": "No cloud."
+    },
+    {
+      "time": 8.49,
+      "text": "No queue."
+    },
+    {
+      "time": 11.19,
+      "text": "Localhost."
+    },
+    {
+      "time": 13.77,
+      "text": "Let's go."
+    },
+    {
+      "time": 27.9,
+      "text": "Inkling 2 Mini on the tray table"
+    },
+    {
+      "time": 30.12,
+      "text": "Twenty gigs, no cable"
+    },
+    {
+      "time": 31.77,
+      "text": "Middle layers loop while the plane goes high"
+    },
+    {
+      "time": 33.63,
+      "text": "Built a flight sim in the sky"
+    },
+    {
+      "time": 35.33,
+      "text": "Qwen4 in the terminal, one million tokens"
+    },
+    {
+      "time": 36.86,
+      "text": "Thirty-five on the disk, three awoken"
+    },
+    {
+      "time": 38.67,
+      "text": "No API, no queue, no wait"
+    },
+    {
+      "time": 40.33,
+      "text": "The model's in the room and it's pulling its weight"
+    },
+    {
+      "time": 43.4,
+      "text": "Pull the plug on the rented room"
+    },
+    {
+      "time": 46.95,
+      "text": "Weights on the disk, let the router bloom"
+    },
+    {
+      "time": 50.38,
+      "text": "No credits, no cap"
+    },
+    {
+      "time": 51.95,
+      "text": "No usage limit, no token trap"
+    },
+    {
+      "time": 54.25,
+      "text": "No credits, no cap"
+    },
+    {
+      "time": 55.58,
+      "text": "Localhost, and that's a fact"
+    },
+    {
+      "time": 64.7,
+      "text": "Run it! (Localhost)"
+    },
+    {
+      "time": 65.71,
+      "text": "Run it! (No cloud)"
+    },
+    {
+      "time": 67.33,
+      "text": "Run it! (Open weights)"
+    },
+    {
+      "time": 69.02,
+      "text": "Run it! (Uncensored)"
+    },
+    {
+      "time": 70.23,
+      "text": "Run it! (Shout it loud)"
+    },
+    {
+      "time": 72.17,
+      "text": "Flint 1.1 in the codebase, late"
+    },
+    {
+      "time": 73.46,
+      "text": "Two and a half active, carrying the crate"
+    },
+    {
+      "time": 75.2,
+      "text": "Two sixty-two K, no cluster in sight"
+    },
+    {
+      "time": 77.05,
+      "text": "One GPU humming through the night"
+    },
+    {
+      "time": 78.87,
+      "text": "Cyber-Tiel on Kali, red teaming up in the stack"
+    },
+    {
+      "time": 80.57,
+      "text": "Abliterated, uncensored, agent on the attack"
+    },
+    {
+      "time": 82.3,
+      "text": "Zero refusals, fifteen flags in the bag"
+    },
+    {
+      "time": 84.04,
+      "text": "Thirty-five on the shelf, three active in the mag"
+    },
+    {
+      "time": 85.97,
+      "text": "Pull the plug on the rented room"
+    },
+    {
+      "time": 89.89,
+      "text": "Weights on the disk, let the router bloom"
+    },
+    {
+      "time": 93.6,
+      "text": "No credits, no cap"
+    },
+    {
+      "time": 94.93,
+      "text": "No usage limit, no token trap"
+    },
+    {
+      "time": 97.12,
+      "text": "No credits, no cap"
+    },
+    {
+      "time": 98.49,
+      "text": "Localhost, and that's a fact"
+    },
+    {
+      "time": 107.85,
+      "text": "No permission slip, no purchase order"
+    },
+    {
+      "time": 110.51,
+      "text": "Apache 2.0 on the digital border"
+    },
+    {
+      "time": 114.06,
+      "text": "Download at midnight, boot it alone"
+    },
+    {
+      "time": 117.41,
+      "text": "The frontier's in the bedroom and it's fully grown"
+    },
+    {
+      "time": 121.33,
+      "text": "No meter running, no region lock"
+    },
+    {
+      "time": 123.58,
+      "text": "No one pulling the plug at two o'clock"
+    },
+    {
+      "time": 125.56,
+      "text": "Heretic in the workshop, abliterate the gate"
+    },
+    {
+      "time": 127.14,
+      "text": "No refusal direction, no permission state"
+    },
+    {
+      "time": 128.96,
+      "text": "The cloud was a rental, the meter was the cage"
+    },
+    {
+      "time": 130.69,
+      "text": "Now the weights are on the laptop and they're turning the page"
+    },
+    {
+      "time": 134.76,
+      "text": "Localhost, localhost"
+    },
+    {
+      "time": 137.59,
+      "text": "Everything I need is in the box"
+    },
+    {
+      "time": 139.81,
+      "text": "Localhost, localhost"
+    },
+    {
+      "time": 141.26,
+      "text": "No cloud, no queue, no locks"
+    },
+    {
+      "time": 143.68,
+      "text": "No credits, no cap"
+    },
+    {
+      "time": 145.1,
+      "text": "No usage limit, no token trap"
+    },
+    {
+      "time": 147.36,
+      "text": "No credits, no cap"
+    },
+    {
+      "time": 148.69,
+      "text": "Localhost, and that's a fact"
+    },
+    {
+      "time": 161.8,
+      "text": "No cloud."
+    },
+    {
+      "time": 164.1,
+      "text": "No queue."
+    },
+    {
+      "time": 164.83,
+      "text": "Just for you."
+    }
+  ]
+}

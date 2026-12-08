@@ -1,0 +1,333 @@
+{
+  "version": 1,
+  "lines": [
+    {
+      "time": 0,
+      "line": -1
+    },
+    {
+      "time": 2.4,
+      "text": "Yeah! Okay!"
+    },
+    {
+      "time": 5.83,
+      "text": "Let's go!"
+    },
+    {
+      "time": 6.88,
+      "text": "Doggystyle!"
+    },
+    {
+      "time": 7.97,
+      "text": "Datadog!"
+    },
+    {
+      "time": 9.06,
+      "text": "What?"
+    },
+    {
+      "time": 9.59,
+      "text": "Doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 11.12,
+      "text": "Datadog! (Datadog!)"
+    },
+    {
+      "time": 13.42,
+      "text": "Dice rolls up, dice rolls down"
+    },
+    {
+      "time": 15.64,
+      "text": "Charlie's the data dog, king of the town!"
+    },
+    {
+      "time": 18.47,
+      "text": "Doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 20.57,
+      "text": "Datadog! (Datadog!)"
+    },
+    {
+      "time": 22.83,
+      "text": "Dice rolls up, dice rolls down"
+    },
+    {
+      "time": 25.17,
+      "text": "Charlie's the data dog, king of the town!"
+    },
+    {
+      "time": 27.68,
+      "text": "BA, PM, data engineer"
+    },
+    {
+      "time": 30.5,
+      "text": "The original data dog is here"
+    },
+    {
+      "time": 32.81,
+      "text": "Planned the rollout, implemented the lot"
+    },
+    {
+      "time": 35.39,
+      "text": "Datadog dashboards, I call the shots"
+    },
+    {
+      "time": 37.77,
+      "text": "Four Ess veteran, deep in the database"
+    },
+    {
+      "time": 40.24,
+      "text": "Gatekeeping acurity with Lynda's grace"
+    },
+    {
+      "time": 42.62,
+      "text": "Rub shoulders with bigwigs, climbing the ladder"
+    },
+    {
+      "time": 45.01,
+      "text": "Dashboards green, nothing the matter"
+    },
+    {
+      "time": 47.43,
+      "text": "Every prod incident, I'm on the scene"
+    },
+    {
+      "time": 49.77,
+      "text": "Fact finding, root cause, keeping it clean"
+    },
+    {
+      "time": 52.56,
+      "text": "Traces, metrics, logs — let's go!"
+    },
+    {
+      "time": 56.27,
+      "text": "Doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 59.22,
+      "text": "Datadog! (Datadog!)"
+    },
+    {
+      "time": 61.39,
+      "text": "Dice rolls up, dice rolls down"
+    },
+    {
+      "time": 63.77,
+      "text": "Charlie's the data dog, king of the town!"
+    },
+    {
+      "time": 66.52,
+      "text": "Doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 68.74,
+      "text": "Datadog! (Datadog!)"
+    },
+    {
+      "time": 71.04,
+      "text": "Dice rolls up, dice rolls down"
+    },
+    {
+      "time": 73.42,
+      "text": "Charlie's the data dog, king of the town!"
+    },
+    {
+      "time": 75.81,
+      "text": "Four Ess! (Four Ess!)"
+    },
+    {
+      "time": 77.66,
+      "text": "Performance! (Performance!)"
+    },
+    {
+      "time": 78.88,
+      "text": "Reliability! (Reliability!)"
+    },
+    {
+      "time": 80.73,
+      "text": "Stability! (Stability!)"
+    },
+    {
+      "time": 81.26,
+      "text": "Scalability! (Scalability!)"
+    },
+    {
+      "time": 83.48,
+      "text": "Data dog! (Data dog!)"
+    },
+    {
+      "time": 84.45,
+      "text": "Doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 85.74,
+      "text": "Running the scene!"
+    },
+    {
+      "time": 86.39,
+      "text": "Well dressed, pressed, office regular"
+    },
+    {
+      "time": 88.73,
+      "text": "On the dating apps, quite particular"
+    },
+    {
+      "time": 90.87,
+      "text": "Hawthorn apartment, bachelor pad"
+    },
+    {
+      "time": 92.93,
+      "text": "Clean on the surface, a bit of a lad"
+    },
+    {
+      "time": 95.51,
+      "text": "Looks great with a moustache, never grows one"
+    },
+    {
+      "time": 98.5,
+      "text": "Give the people what they want, come on"
+    },
+    {
+      "time": 100.16,
+      "text": "Caught on camera on Swanston Street"
+    },
+    {
+      "time": 102.18,
+      "text": "Sushi in hand, no receipt"
+    },
+    {
+      "time": 104.6,
+      "text": "Caught at the benches, caught red-handed"
+    },
+    {
+      "time": 106.98,
+      "text": "Well-dressed menace, reprimanded"
+    },
+    {
+      "time": 109.44,
+      "text": "What? Okay!"
+    },
+    {
+      "time": 112.03,
+      "text": "Doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 114.25,
+      "text": "Datadog! (Datadog!)"
+    },
+    {
+      "time": 116.63,
+      "text": "Dice rolls up, dice rolls down"
+    },
+    {
+      "time": 119.01,
+      "text": "Charlie's the data dog, king of the town!"
+    },
+    {
+      "time": 121.56,
+      "text": "Doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 123.78,
+      "text": "Datadog! (Datadog!)"
+    },
+    {
+      "time": 126.12,
+      "text": "Dice rolls up, dice rolls down"
+    },
+    {
+      "time": 128.59,
+      "text": "Charlie's the data dog, king of the town!"
+    },
+    {
+      "time": 131.13,
+      "text": "\"Time to brown?\" — yeah, the coffee machine"
+    },
+    {
+      "time": 133.63,
+      "text": "Suss chat deepfries, cheese gif scene"
+    },
+    {
+      "time": 136.14,
+      "text": "Hot queso on the chest in the winter cold"
+    },
+    {
+      "time": 138.24,
+      "text": "Audit found a meme on a PR — but we're still gold"
+    },
+    {
+      "time": 141.07,
+      "text": "Used to live with Hugh, now he's got his own throne"
+    },
+    {
+      "time": 143.33,
+      "text": "At the end-of-month, he was looking for a home"
+    },
+    {
+      "time": 145.43,
+      "text": "Korean BBQ, kick-ons to the kick-ons"
+    },
+    {
+      "time": 147.81,
+      "text": "Monday morning: \"When can I see that room?\" — gone"
+    },
+    {
+      "time": 150.88,
+      "text": "What? Okay! Let's go!"
+    },
+    {
+      "time": 152.66,
+      "text": "Doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 155.21,
+      "text": "Datadog! (Datadog!)"
+    },
+    {
+      "time": 157.63,
+      "text": "Dice rolls up, dice rolls down"
+    },
+    {
+      "time": 159.77,
+      "text": "Charlie's the data dog, king of the town!"
+    },
+    {
+      "time": 162.19,
+      "text": "Doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 164.53,
+      "text": "Datadog! (Datadog!)"
+    },
+    {
+      "time": 166.99,
+      "text": "Dice rolls up, dice rolls down"
+    },
+    {
+      "time": 169.29,
+      "text": "Charlie's the data dog, king of the town!"
+    },
+    {
+      "time": 172.12,
+      "text": "Doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 174.3,
+      "text": "Datadog! (Datadog!)"
+    },
+    {
+      "time": 176.44,
+      "text": "Time to brown! (Time to brown!)"
+    },
+    {
+      "time": 178.58,
+      "text": "He does it doggystyle! (Doggystyle!)"
+    },
+    {
+      "time": 181.41,
+      "text": "Let's go!"
+    }
+  ]
+}
