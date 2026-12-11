@@ -21,8 +21,8 @@ state file is lost, the next run recounts everything from the log.
     ttb_counts.py report --state state.json [--library site/library.json]
 
 Outputs:
-  state.json          private: offsets + play AND download counts (inspect with `report`)
-  public/plays.json   public:  {"generated": <ms>, "plays": {"<id>": n, ...}}
+  state.json          private: offsets, play/download/verified counts, recent starts
+  public/plays.json   public:  {"generated": <ms>, "plays": {...}, "verified": {...}}
 
 Standard library only; Python 3.8+.
 """
@@ -38,8 +38,14 @@ import sys
 import time
 from pathlib import Path
 
-LINE = re.compile(r"^(\d+(?:\.\d+)?) (play|download) ([a-z0-9-]{1,80})$")
+# <msec> <play|download|play-start> <song-id> [<session>]
+# `session` is the browser's ttb.sid cookie (32 hex), minted by nginx. It is optional so
+# older lines keep parsing; a play without one simply cannot be verified.
+LINE = re.compile(r"^(\d+(?:\.\d+)?) (play|download|play-start) ([a-z0-9-]{1,80})(?: ([a-fA-F0-9]{8,64}))?$")
 KINDS = {"play": "plays", "download": "downloads"}
+# A play is "verified" when a play-start for the same session and song arrived first.
+# Each start vouches for at most one play, so a replay loop needs a new start every pass.
+START_MAX_AGE = 1800
 
 
 def _write_json(path: Path, data: dict) -> None:
@@ -57,7 +63,8 @@ def _load_state(path: Path) -> dict:
             return state
     except (OSError, ValueError):
         pass
-    return {"version": 1, "log": {"inode": None, "offset": 0}, "plays": {}, "downloads": {}}
+    return {"version": 1, "log": {"inode": None, "offset": 0},
+            "plays": {}, "downloads": {}, "verified": {}, "starts": []}
 
 
 def _library_ids(path: Path | None) -> list[str] | None:
@@ -90,28 +97,52 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
                     # New, replaced or truncated log: it is the source of truth, so recount.
                     pos["inode"], pos["offset"] = st.st_ino, 0
                     state["plays"], state["downloads"] = {}, {}
+                    state["verified"], state["starts"] = {}, []
                 fh.seek(pos["offset"])
                 chunk = fh.read(st.st_size - pos["offset"])
                 end = chunk.rfind(b"\n") + 1                    # only complete lines
+                state.setdefault("verified", {})
+                state.setdefault("starts", [])
+                starts = state["starts"]
+                last_ts = 0.0
                 for raw in chunk[:end].decode("utf-8", "replace").splitlines():
                     m = LINE.match(raw.strip())
-                    if m:
-                        # `probe-*` ids are written by the install gate to prove the
-                        # beacon path end to end. They are never plays and must never
-                        # be counted, so the gate needs no log surgery.
-                        if m.group(3).startswith("probe-"):
-                            continue
-                        bucket = state[KINDS[m.group(2)]]
-                        bucket[m.group(3)] = bucket.get(m.group(3), 0) + 1
+                    if not m:
+                        continue
+                    ts, kind, song, sess = float(m.group(1)), m.group(2), m.group(3), m.group(4)
+                    last_ts = max(last_ts, ts)
+                    # `probe-*` ids are written by the install gate to prove the beacon
+                    # path end to end. They are never plays and must never be counted.
+                    if song.startswith("probe-"):
+                        continue
+                    if kind == "play-start":
+                        # Only a session-bearing start can vouch for anything.
+                        if sess:
+                            starts.append([ts, sess.lower(), song])
+                        continue
+                    bucket = state[KINDS[kind]]
+                    bucket[song] = bucket.get(song, 0) + 1
+                    if kind == "play" and sess:
+                        # One start per play, first in, first out.
+                        for k, (sts, ssess, ssong) in enumerate(starts):
+                            if ssong == song and ssess == sess.lower() and 0 <= ts - sts <= START_MAX_AGE:
+                                del starts[k]
+                                v = state["verified"]
+                                v[song] = v.get(song, 0) + 1
+                                break
+                # Deterministic prune: drop starts no play can reach any more.
+                if last_ts:
+                    state["starts"] = [s for s in starts if s[0] >= last_ts - START_MAX_AGE]
                 pos["offset"] += end
         state["updated"] = generated
         _write_json(state_path, state)
 
         ids = _library_ids(library)
-        plays = state["plays"]
+        plays, verified = state["plays"], state.get("verified", {})
         if ids is not None:
             plays = {i: plays.get(i, 0) for i in ids}
-        out = {"generated": generated, "plays": plays}
+            verified = {i: verified.get(i, 0) for i in ids}
+        out = {"generated": generated, "plays": plays, "verified": verified}
         _write_json(public, out)
         return state
 
@@ -125,13 +156,16 @@ def report(state_path: Path, library: Path | None) -> None:
                       for s in json.loads(library.read_text(encoding="utf-8"))["songs"]}
         except (OSError, ValueError, KeyError):
             pass
+    verified = state.get("verified", {})
     ids = list(titles) + sorted((set(state["plays"]) | set(state["downloads"])) - set(titles))
     width = max([len(titles.get(i, i)) for i in ids] + [5])
-    print(f"{'song':<{width}}  {'plays':>7}  {'downloads':>9}")
+    print(f"{'song':<{width}}  {'plays':>7}  {'verified':>8}  {'downloads':>9}")
     for i in ids:
-        print(f"{titles.get(i, i):<{width}}  {state['plays'].get(i, 0):>7}  {state['downloads'].get(i, 0):>9}")
-    total_p, total_d = sum(state["plays"].values()), sum(state["downloads"].values())
-    print(f"{'total':<{width}}  {total_p:>7}  {total_d:>9}")
+        print(f"{titles.get(i, i):<{width}}  {state['plays'].get(i, 0):>7}  "
+              f"{verified.get(i, 0):>8}  {state['downloads'].get(i, 0):>9}")
+    total_p, total_v, total_d = (sum(state["plays"].values()), sum(verified.values()),
+                                 sum(state["downloads"].values()))
+    print(f"{'total':<{width}}  {total_p:>7}  {total_v:>8}  {total_d:>9}")
     if state.get("updated"):
         print(f"\nupdated {time.strftime('%Y-%m-%d %H:%M:%S %Z', time.localtime(state['updated'] / 1000))}")
 

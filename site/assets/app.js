@@ -773,6 +773,11 @@
 
   function resetPass(pos) {
     listened = 0; passCounted = false; passDeferred = false; lastPos = pos || 0; lastTick = performance.now(); selfSeek = false;
+    // Each pass announces itself. The fold credits a play as "verified" only when a
+    // start for the same session and song arrived first, so a bare POST cannot vouch
+    // for itself. The start costs one small uncached request per pass.
+    const s = songs[current];
+    if (s) beacon(`/api/play-start/${encodeURIComponent(s.id)}`);
   }
 
   // The track really finished or looped: show any deferred plays for it.

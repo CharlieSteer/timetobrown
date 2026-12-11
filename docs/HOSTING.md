@@ -184,13 +184,21 @@ design below is kept because it is the contract the browser relies on.
 - **`POST /api/play/<id>`** is sent once per *play pass*: 30 s of actual listening, or half the
   track if it's shorter. A loop wrap starts a new pass, so loops count, and so does −10s
   landing on the very start of a song. Other seeking doesn't.
+- **`POST /api/play-start/<id>`** is sent when a play pass begins (a track loads, or a loop
+  wraps), before any `play`. The origin mints a first-party `ttb.sid` cookie here (32 hex,
+  HttpOnly, one day). Each start vouches for **one** play: the fold credits a play as
+  `verified` only when a start for the same session and song arrived within the preceding
+  30 minutes, and consumes that start. A bare `POST /api/play/<id>` still counts, but only
+  as unverified.
 - **`POST /api/download/<id>`** is sent when a download button is clicked. Download counts are
   **private**: they are never served, only inspected on the host.
 - Both are sent as an empty-body `POST` with `fetch` (`keepalive`), falling back to
   `navigator.sendBeacon` if the request fails. `<id>` matches
   `[a-z0-9-]{1,80}`. Respond with `204` and no body.
-- **`GET /api/plays.json`** returns `{"generated": <unix ms>, "plays": {"<id>": n, ...}}`, where
-  `generated` means "includes every event logged before this instant". Serve it with
+- **`GET /api/plays.json`** returns
+  `{"generated": <unix ms>, "plays": {"<id>": n, ...}, "verified": {"<id>": n, ...}}`, where
+  `generated` means "includes every event logged before this instant". `plays` counts every
+  pass; `verified` counts only those with a preceding start. The page shows `plays`. Serve it with
   `Cache-Control: no-cache`. The browser uses the response's `Date` header to correct for its
   own clock, then adds the visitor's own not-yet-published plays on top. It refetches every 60 s.
 
