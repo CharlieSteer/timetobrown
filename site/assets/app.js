@@ -818,9 +818,39 @@
 
   function beacon(path) {
     try {
-      if (navigator.sendBeacon && navigator.sendBeacon(path)) return;
+      if (navigator.sendBeacon && navigator.sendBeacon(path)) { debug.sent = `${path} (queued)`; return; }
     } catch { /* fall through */ }
-    fetch(path, { method: "POST", keepalive: true }).catch(() => {});
+    debug.sent = `${path} (fetch)`;
+    fetch(path, { method: "POST", keepalive: true })
+      .then((r) => { debug.sent = `${path} (${r.status})`; })
+      .catch(() => { debug.sent = `${path} (failed)`; });
+  }
+
+  // "?debug" shows what play counting sees, for phones where there's no console.
+  const debug = { ticks: 0, gap: 0, sent: "nothing yet", stats: "not loaded" };
+  function startDebug() {
+    const box = document.createElement("pre");
+    box.className = "debug";
+    document.body.append(box);
+    let last = performance.now();
+    audio.addEventListener("timeupdate", () => {
+      const now = performance.now();
+      debug.ticks++;
+      debug.gap = Math.max(debug.gap, (now - last) / 1000);
+      last = now;
+    });
+    setInterval(() => {
+      const id = songs[current]?.id;
+      box.textContent = [
+        `song ${id || "-"}  loop ${loopMode}  ${audio.paused ? "paused" : "playing"}`,
+        `at ${audio.currentTime.toFixed(1)} / ${Number(audio.duration).toFixed(1)}`,
+        `listened ${listened.toFixed(1)}  counted ${passCounted}  seeking ${selfSeek}`,
+        `updates ${debug.ticks}  longest gap ${debug.gap.toFixed(1)}s`,
+        `sent ${debug.sent}`,
+        `server ${id ? serverPlays?.[id] ?? "-" : "-"}  mine pending ${pendingPlays.length}`,
+        `stats ${debug.stats}  clock ${(clockOffset / 1000).toFixed(0)}s`,
+      ].join("\n");
+    }, 500);
   }
 
   function recordPlay(id, deferred = false) {
@@ -843,12 +873,13 @@
       if (isFinite(date)) clockOffset = date - Date.now();
       serverPlays = data.plays || {};
       statsThrough = Number(data.generated) || 0;
+      debug.stats = `ok, ${((Date.now() + clockOffset - statsThrough) / 1000).toFixed(0)}s old`;
       // Drop local plays the published counts already include.
       const now = Date.now() + clockOffset;
       // Deferred ones are kept even once published, so they can be subtracted until revealed.
       pendingPlays = pendingPlays.filter((p) => (p.deferred || p.at > statsThrough) && now - p.at < 3600e3);
       store.set("pendingPlays", pendingPlays);
-    } catch { /* counter unavailable: keep whatever we had */ }
+    } catch (err) { debug.stats = `failed: ${err.message}`; /* keep whatever we had */ }
     renderPlays();
   }
 
@@ -1023,5 +1054,6 @@
   addEventListener("resize", () => { if (!userIsScrolling()) snapLyrics(); });
 
   requestAnimationFrame(frame);
+  if (new URLSearchParams(location.search).has("debug")) startDebug();
   init();
 })();
