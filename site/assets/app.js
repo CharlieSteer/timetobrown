@@ -93,7 +93,7 @@
 
   // Play counting: `listened` accumulates real playback time in the current pass;
   // a pass ends when the track loads, loops, ends, or is restarted.
-  let listened = 0, lastPos = 0, passCounted = false, selfSeek = false;
+  let listened = 0, lastPos = 0, lastTick = 0, passCounted = false, selfSeek = false;
   // A pass started by -10s hitting the start: it is reported to the server like a
   // loop, but the visitor's displayed count waits until the track really ends/loops.
   let passDeferred = false;
@@ -425,7 +425,7 @@
     if (pos >= order.length) {
       // End of the playlist: loop-all starts the same order again (a shuffled order is kept,
       // so every song gets played once per round); loop-off stops.
-      if (auto && loopMode === "off") { pauseAudio(); setTime(0); resetPass(0); return; }
+      if (auto && loopMode === "off") { pauseAudio(); setTime(0); resetPass(0); syncSessionState(); return; }
       pos = 0;
     }
     if (pos < 0) pos = order.length - 1;
@@ -489,7 +489,16 @@
     $("play").setAttribute("aria-label", audio.paused ? "Play" : "Pause");
     $("mini-toggle").setAttribute("aria-label", audio.paused ? "Play" : "Pause");
     markCurrentRow();
-    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
+    syncSessionState();
+  }
+
+  // A finished track reports "pause" before the next one starts. Telling the OS we paused
+  // there can make a mobile browser give up its background audio session, so the next song
+  // goes silent. Report what the listener asked for until the playlist really stops.
+  function syncSessionState() {
+    if (!("mediaSession" in navigator)) return;
+    const betweenTracks = audio.ended && wantPlay;
+    navigator.mediaSession.playbackState = audio.paused && !betweenTracks ? "paused" : "playing";
   }
 
   /* --------------------------------------------------------------- lyrics */
@@ -721,7 +730,7 @@
   }
 
   function resetPass(pos) {
-    listened = 0; passCounted = false; passDeferred = false; lastPos = pos || 0; selfSeek = false;
+    listened = 0; passCounted = false; passDeferred = false; lastPos = pos || 0; lastTick = performance.now(); selfSeek = false;
   }
 
   // The track really finished or looped: show any deferred plays for it.
@@ -732,17 +741,33 @@
     renderPlays();
   }
 
+  // Phones can deliver "timeupdate" seconds apart once the screen is off, so any advance
+  // no bigger than the real time since the last event counts as listening.
   function trackListening(dur) {
     if (current < 0) return;
     const t = audio.currentTime;
-    if (!selfSeek && loopMode === "one" && dur && lastPos > dur - 3 && t < 3) {
-      revealDeferred();
-      resetPass(t); // native loop wrapped back to the start: a new play pass
-      return;
+    const now = performance.now();
+    const elapsed = (now - lastTick) / 1000;
+    lastTick = now;
+    if (!selfSeek && loopMode === "one" && dur && t < lastPos) {
+      const tail = Math.max(0, dur - lastPos); // what was left of the pass that just ended
+      if (tail + t <= elapsed + 3) {           // native loop wrapped: a new play pass
+        listened += tail;
+        countPass(dur);
+        revealDeferred();
+        resetPass(t);
+        listened = t;
+        countPass(dur);
+        return;
+      }
     }
     const d = t - lastPos;
-    if (!selfSeek && !audio.paused && d > 0 && d < 2) listened += d;
+    if (!selfSeek && d > 0 && d <= elapsed + 1) listened += d;
     lastPos = t;
+    countPass(dur);
+  }
+
+  function countPass(dur) {
     if (!passCounted && dur && listened >= Math.min(PLAY_THRESHOLD, dur / 2)) {
       passCounted = true;
       recordPlay(songs[current].id, passDeferred);

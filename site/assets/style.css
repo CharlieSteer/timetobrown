@@ -179,6 +179,7 @@ svg text { fill: currentColor; stroke: none; font: 700 7px var(--mono); }
   position: fixed; inset: 0; z-index: 20;
   background: var(--bg);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr) auto;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -265,16 +266,19 @@ svg text { fill: currentColor; stroke: none; font: 700 7px var(--mono); }
   .lyrics { padding: 0; text-align: center; }
   .lyrics .l-line { font-size: 19px; }
   .side { display: contents; }
-  .controls { display: flex; justify-content: center; }
+  .controls { display: flex; justify-content: space-between; gap: 0; max-width: 460px; margin-inline: auto; }
   .volume { display: none; }
   .transport { gap: 0; }
   .icon-btn { width: 40px; height: 40px; }
   .icon-btn.play { width: 56px; height: 56px; }
-  .plays { margin-left: 4px; }
 }
 @media (max-width: 380px) {
   .icon-btn { width: 36px; height: 36px; }
   .icon-btn.play { width: 52px; height: 52px; }
+}
+@media (max-width: 340px) {
+  .icon-btn { width: 32px; height: 32px; }
+  .icon-btn.play { width: 48px; height: 48px; }
 }
 @media (max-height: 520px) and (min-width: 600px) {
   .stage { grid-template-columns: 1fr 1fr; grid-template-rows: none; }
