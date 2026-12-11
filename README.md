@@ -157,6 +157,9 @@ scripts/ttb_counts.py report --state .dev-data/state.json --library site/library
 - **Easter egg:** toggling shuffle 10 times during one song switches to `/full` in place, without
   reloading the page or stopping the music. The bonus tracks appear in the list and a
   "bonus tracks unlocked" notice shows briefly. Once unlocked, `/full` stays on for that visit.
+- **Favourites:** tap the star on a song row or in the player. The **Favourites** button at the top
+  shows only starred songs, and next, shuffle and loop-all stay within them. Stars are kept in the
+  visitor's browser, so they don't follow them to another device.
 - Keyboard: **Space** plays/pauses, **←/→** skip 10s, **Esc** closes the player.
 - **Lyrics:** a sync file may bracket the song with an intro entry (`line: -1`, nothing lit) and an
   outro entry (`line: N`, clears the last line). Without a sync file, the lyrics stay at the top for the first 5% of the song,

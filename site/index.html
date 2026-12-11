@@ -18,7 +18,10 @@
 
   <header class="top">
     <a class="mark" href="/">TTB?</a>
-    <span class="count" id="count"></span>
+    <div class="top-r">
+      <button class="fav-filter" id="fav-filter" type="button" aria-pressed="false" hidden><span data-icon="star"></span>Favourites</button>
+      <span class="count" id="count"></span>
+    </div>
   </header>
 
   <main id="list" class="list" aria-label="Tracks"></main>
@@ -39,7 +42,10 @@
         <div class="p-title" id="p-title"></div>
         <div class="p-sub" id="p-sub"></div>
       </div>
-      <a class="icon-btn" id="p-download" aria-label="Download MP3" data-icon="download"></a>
+      <div class="p-actions">
+        <button class="icon-btn fav" id="p-fav" type="button" aria-label="Favourite" aria-pressed="false" data-icon="star"></button>
+        <a class="icon-btn" id="p-download" aria-label="Download MP3" data-icon="download"></a>
+      </div>
     </div>
 
     <div class="stage">

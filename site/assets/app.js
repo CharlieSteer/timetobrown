@@ -40,6 +40,7 @@
     mute: '<path class="fill" d="M4 9.5h3l4.5-4v13L7 14.5H4z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>',
     download: '<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/>',
     down: '<path d="m6 9.5 6 6 6-6"/>',
+    star: '<path d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.9-3.8 5.4-.8z"/>',
   };
   const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
   const setIcon = (el, name) => {
@@ -88,6 +89,10 @@
   // Loop mode: "all" (playlist wraps, default), "one" (repeat track), "off" (stop at the end).
   const LOOP_MODES = ["all", "one", "off"];
   let loopMode = LOOP_MODES.includes(store.get("loopMode")) ? store.get("loopMode") : "all";
+  // Favourites live in this browser only. With the filter on, the page and the play order
+  // hold just the starred songs.
+  let favs = new Set([].concat(store.get("favs", [])));
+  let favOnly = store.get("favOnly", false) === true;
   let syncMarks = [];      // sync-authoring mode: times for the lyric lines
   let outroMark = null;    // sync-authoring mode: time the singing stops (optional)
 
@@ -202,13 +207,16 @@
   /* ----------------------------------------------------------------- list */
   // One source of truth for what the page shows, used by the renderer AND by the play
   // order: a song plays next to the one below it on screen, not next in the library.
-  function songGroups() {
+  const inQueue = (i) => !favOnly || favs.has(songs[i]?.id);
+
+  function songGroups(everything = false) {
     // Date-ordered collections are grouped by day; the main page by release (when
     // releases are in use); other collections are a flat list in their own order.
     const byDay = collection && (collection.order === "newest" || collection.order === "oldest");
     const byRelease = !collection && songs.some((s) => s.release);
     const groups = [];
     songs.forEach((s, i) => {
+      if (!everything && !inQueue(i)) return;
       // On /full, private songs get their own group after every public one.
       const key = byDay ? dayLabel(s.added)
         : !collection && s.visibility === "private" ? "Bonus"
@@ -221,13 +229,16 @@
   }
 
   // The order the page reads top to bottom.
-  function displayOrder() {
-    return songGroups().groups.flatMap((g) => g.items);
+  function displayOrder(everything = false) {
+    return songGroups(everything).groups.flatMap((g) => g.items);
   }
 
   function renderList() {
     const list = $("list");
-    $("count").textContent = `${songs.length} track${songs.length === 1 ? "" : "s"}${full ? " · full" : ""}`;
+    const shown = displayOrder().length;
+    $("count").textContent = `${shown} track${shown === 1 ? "" : "s"}${full ? " · full" : ""}`;
+    $("fav-filter").hidden = !songs.length;
+    $("fav-filter").setAttribute("aria-pressed", favOnly);
     const head = collection ? `
       <header class="coll">
         <h1>${esc(collection.title || collection.id)}</h1>
@@ -237,6 +248,11 @@
       list.innerHTML = head + (route.kind === "main" || collection
         ? `<p class="empty">Nothing here yet.</p>`
         : `<p class="empty">Nothing here. <a href="/">Back to TTB?</a></p>`);
+      return;
+    }
+
+    if (!shown) {
+      list.innerHTML = head + `<p class="empty">No favourites here yet. Turn off Favourites, then tap a star.</p>`;
       return;
     }
 
@@ -256,6 +272,7 @@
       const i = Number(row.dataset.index);
       row.addEventListener("click", (e) => {
         if (e.target.closest(".t-dl")) { recordDownload(songs[i].id); return; }
+        if (e.target.closest(".t-fav")) { toggleFav(songs[i].id); return; }
         openSong(i, { play: true, from: row });
       });
       row.addEventListener("keydown", (e) => {
@@ -293,6 +310,8 @@
           ${subline(s) ? `<div class="t-sub">${esc(subline(s))}</div>` : ""}
         </div>
         <span class="t-dur">${s.duration ? fmt(s.duration) : ""}<span class="t-plays" data-id="${esc(s.id)}"></span></span>
+        <button class="t-fav fav" type="button" data-id="${esc(s.id)}" aria-pressed="${favs.has(s.id)}"
+           aria-label="Favourite ${esc(s.title)}" title="Favourite">${icon("star")}</button>
         <a class="t-dl" href="${esc(url(s.audio))}" download="${esc(downloadName(s))}" data-id="${esc(s.id)}"
            aria-label="Download ${esc(s.title)}" title="Download MP3">${icon("download")}</a>
       </li>`;
@@ -309,10 +328,30 @@
     });
   }
 
+  /* ----------------------------------------------------------- favourites */
+  function syncFavButtons() {
+    document.querySelectorAll(".t-fav").forEach((b) => b.setAttribute("aria-pressed", favs.has(b.dataset.id)));
+    $("p-fav").setAttribute("aria-pressed", favs.has(songs[current]?.id));
+  }
+
+  function toggleFav(id) {
+    if (!favs.delete(id)) favs.add(id);
+    store.set("favs", [...favs]);
+    if (favOnly) refreshQueue();
+    syncFavButtons();
+  }
+
+  function refreshQueue() {
+    rebuildOrder();
+    renderList();
+    markCurrentRow();
+  }
+
   /* --------------------------------------------------------------- player */
   function rebuildOrder() {
     // Play in the order shown: Singles, then each release, then Bonus on /full.
-    const all = displayOrder();
+    // The song that's playing stays in the order, so "next" carries on from where it is.
+    const all = displayOrder(true).filter((i) => i === current || inQueue(i));
     if (!shuffle) { order = all; return; }
     const rest = all.filter((i) => i !== current);
     for (let i = rest.length - 1; i > 0; i--) {
@@ -337,6 +376,7 @@
     const s = songs[i];
     current = i;
     if (!order.includes(i)) rebuildOrder();
+    else order = order.filter((n) => n === i || inQueue(n)); // drop a song kept only while it played
     audio.src = url(s.audio);
     audio.loop = loopMode === "one";
     const token = ++loadToken;
@@ -364,6 +404,7 @@
     loadLyrics(s, token);
     updateMediaSession(s);
     markCurrentRow();
+    syncFavButtons();
     resetPass(0);
     renderPlays();
     shuffleToggles = 0;
@@ -430,6 +471,7 @@
     }
     if (pos < 0) pos = order.length - 1;
     const i = order[pos];
+    if (i === undefined) return;
     const wasPlaying = auto || !audio.paused;
     loadSong(i);
     if (!$("player").hidden) history.replaceState({ ttb: true }, "", "#" + songs[i].id);
@@ -453,7 +495,7 @@
   }
 
   function togglePlay() {
-    if (current < 0) { if (songs.length) openSong(order[0] ?? 0, { play: true }); return; }
+    if (current < 0) { if (songs.length) openSong(order[0] ?? displayOrder()[0] ?? 0, { play: true }); return; }
     if (audio.paused) playAudio(); else pauseAudio();
   }
 
@@ -914,6 +956,12 @@
   });
   $("next").addEventListener("click", () => step(1));
   $("close").addEventListener("click", closePlayer);
+  $("p-fav").addEventListener("click", () => current >= 0 && toggleFav(songs[current].id));
+  $("fav-filter").addEventListener("click", () => {
+    favOnly = !favOnly;
+    store.set("favOnly", favOnly);
+    refreshQueue();
+  });
   $("p-download").addEventListener("click", () => current >= 0 && recordDownload(songs[current].id));
   $("shuffle").addEventListener("click", () => {
     shuffle = !shuffle; store.set("shuffle", shuffle); rebuildOrder(); applyToggles();
