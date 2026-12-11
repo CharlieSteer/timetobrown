@@ -39,9 +39,9 @@ import time
 from pathlib import Path
 
 # <msec> <play|download|play-start> <song-id> [<session>]
-# `session` is the browser's ttb.sid cookie (32 hex), minted by nginx. It is optional so
+# `session` is the browser's ttb_sid cookie (32 hex), minted by nginx. It is optional so
 # older lines keep parsing; a play without one simply cannot be verified.
-LINE = re.compile(r"^(\d+(?:\.\d+)?) (play|download|play-start) ([a-z0-9-]{1,80})(?: ([a-fA-F0-9]{8,64}))?$")
+LINE = re.compile(r"^(\d+(?:\.\d+)?) (play|download|play-start) ([a-z0-9-]{1,80})(?: ([a-fA-F0-9]{8,64}))?(?: ([m-]))?$")
 KINDS = {"play": "plays", "download": "downloads"}
 # A play is "verified" when a play-start for the same session and song arrived first.
 # Each start vouches for at most one play, so a replay loop needs a new start every pass.

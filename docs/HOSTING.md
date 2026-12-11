@@ -189,7 +189,8 @@ design below is kept because it is the contract the browser relies on.
   HttpOnly, one day). Each start vouches for **one** play: the fold credits a play as
   `verified` only when a start for the same session and song arrived within the preceding
   30 minutes, and consumes that start. A bare `POST /api/play/<id>` still counts, but only
-  as unverified.
+  as unverified. The log line is `<msec> <kind> <id> <session> <m|->`, where `m` means the
+  request arrived without a cookie and minted the session.
 - **`POST /api/download/<id>`** is sent when a download button is clicked. Download counts are
   **private**: they are never served, only inspected on the host.
 - Both are sent as an empty-body `POST` with `fetch` (`keepalive`), falling back to
