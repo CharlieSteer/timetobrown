@@ -113,6 +113,7 @@ img { display: block; }
   border: 1px solid currentColor; font: 10px/16px var(--mono);
   text-transform: uppercase; letter-spacing: 0.08em; vertical-align: 2px; opacity: 0.6;
 }
+.tag.new { opacity: 1; background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .bars { display: inline-flex; gap: 2px; height: 10px; align-items: flex-end; }
 .bars i { width: 2px; background: currentColor; animation: bar 0.9s ease-in-out infinite alternate; }
 .bars i:nth-child(2) { animation-delay: -0.3s; }

@@ -160,6 +160,9 @@ scripts/ttb_counts.py report --state .dev-data/state.json --library site/library
 - **Favourites:** tap the star on a song row or in the player. The **Favourites** button at the top
   shows only starred songs, and next, shuffle and loop-all stay within them. Stars are kept in the
   visitor's browser, so they don't follow them to another device.
+- **New songs:** a song added on or after `site.newSince` in `library.json` shows a NEW badge and sits
+  in a "New" group at the top until this browser has listened to it (a counted play). It's per browser,
+  like favourites. Songs added before that date are never new; bump `newSince` to reset the baseline.
 - Keyboard: **Space** plays/pauses, **←/→** skip 10s, **Esc** closes the player.
 - **Lyrics:** a sync file may bracket the song with an intro entry (`line: -1`, nothing lit) and an
   outro entry (`line: N`, clears the last line). Without a sync file, the lyrics stay at the top for the first 5% of the song,
