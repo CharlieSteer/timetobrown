@@ -268,6 +268,21 @@
       "thumb": "media/two-of-a-kind/thumb.jpg",
       "lyrics": "media/two-of-a-kind/lyrics.md",
       "sync": null
+    },
+    {
+      "id": "cyberpsychosis",
+      "title": "Cyberpsychosis",
+      "artist": "jacob",
+      "subtitle": "featuring Andre, Digby, Hugh, Jacob",
+      "release": "TTB Jacob",
+      "visibility": "public",
+      "added": "2026-12-11T14:17:24Z",
+      "duration": 179.9,
+      "audio": "media/cyberpsychosis/cyberpsychosis.mp3",
+      "cover": "media/cyberpsychosis/cover.jpg",
+      "thumb": "media/cyberpsychosis/thumb.jpg",
+      "lyrics": "media/cyberpsychosis/lyrics.md",
+      "sync": "media/cyberpsychosis/lyrics.sync.json"
     }
   ]
 }
