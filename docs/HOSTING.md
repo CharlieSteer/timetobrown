@@ -186,7 +186,8 @@ design below is kept because it is the contract the browser relies on.
   landing on the very start of a song. Other seeking doesn't.
 - **`POST /api/download/<id>`** is sent when a download button is clicked. Download counts are
   **private**: they are never served, only inspected on the host.
-- Both are sent with `navigator.sendBeacon`, which means an empty-body `POST`. `<id>` matches
+- Both are sent as an empty-body `POST` with `fetch` (`keepalive`), falling back to
+  `navigator.sendBeacon` if the request fails. `<id>` matches
   `[a-z0-9-]{1,80}`. Respond with `204` and no body.
 - **`GET /api/plays.json`** returns `{"generated": <unix ms>, "plays": {"<id>": n, ...}}`, where
   `generated` means "includes every event logged before this instant". Serve it with

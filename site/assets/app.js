@@ -816,14 +816,17 @@
     }
   }
 
+  // An ordinary POST rather than sendBeacon: a beacon reports "queued" whether or not it
+  // ever arrives, and some browsers and blockers drop them. The beacon is the fallback.
   function beacon(path) {
-    try {
-      if (navigator.sendBeacon && navigator.sendBeacon(path)) { debug.sent = `${path} (queued)`; return; }
-    } catch { /* fall through */ }
-    debug.sent = `${path} (fetch)`;
-    fetch(path, { method: "POST", keepalive: true })
-      .then((r) => { debug.sent = `${path} (${r.status})`; })
-      .catch(() => { debug.sent = `${path} (failed)`; });
+    const note = (how) => { debug.sent = `${path} (${how})`; };
+    note("sending");
+    fetch(path, { method: "POST", keepalive: true, cache: "no-store" })
+      .then((r) => note(`server said ${r.status}`))
+      .catch((err) => {
+        const queued = navigator.sendBeacon && navigator.sendBeacon(path);
+        note(`failed: ${err.message}; beacon ${queued ? "queued" : "refused"}`);
+      });
   }
 
   // "?debug" shows what play counting sees, for phones where there's no console.
