@@ -90,11 +90,13 @@ untarring the newest `/opt/ttb/backups/site-<UTC>.tar.gz`. The script and timer 
 `slopfactory/deploy/projects/timetobrown/`; see slopfactory `docs/20` §10.
 
 **By pull request.** Contributors work on a branch and open a PR. `main` is protected by the
-`MainPR` ruleset: a pull request and one approval are required, force-pushes and deletion are
-blocked, and there is no bypass list. `.github/workflows/pr-song-review.yml` classifies a PR:
-a change that only touches `site/library.json` and `site/media/<id>/` gets a comment; anything
-else gets `REQUEST_CHANGES` and `needs-review`. The workflow does **not** merge; a human
-approves and merges (merge commits only).
+`MainPR` ruleset: a pull request and one approval are required, and force-pushes and deletion are
+blocked. The owner is on the ruleset bypass list; `ijacab` is not, so only the owner can merge
+without a review. Remove the owner's bypass to require approval for owner PRs too.
+`.github/workflows/pr-song-review.yml` classifies a PR: a change that only touches
+`site/library.json` and `site/media/<id>/` gets a comment; anything else gets `REQUEST_CHANGES`
+and `needs-review`. The workflow does **not** merge; a reviewer approves and merges (merge
+commits only).
 
 **Manual.** From the slopfactory checkout:
 

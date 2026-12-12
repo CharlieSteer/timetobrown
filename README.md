@@ -192,8 +192,8 @@ DNS and Cloudflare record, and `deploy/README.md` for why there is nothing execu
 
 **It deploys itself.** The host runs a two-minute timer that pulls `main` from this public
 repo, validates `library.json`, and rsyncs the site into `/opt/ttb/site`. GitHub holds no
-deployment key. Pull requests are classified but not auto-merged; a human approves and
-merges. Details: `docs/HOSTING.md` §3.
+deployment key. Pull requests are classified but not auto-merged; a reviewer approves and
+merges (the owner has a ruleset bypass). Details: `docs/HOSTING.md` §3.
 
 For a manual deploy, or to publish something without a commit, from the slopfactory checkout:
 
