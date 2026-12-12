@@ -7,7 +7,7 @@
   const FULL_PATH = /^\/full\/?$/;
   // Which page this is. "/" and "/full" are the main page; any other "/<id>" is a
   // collection from library.json (e.g. /news). Unknown ids show a "nothing here" page.
-  const RESERVED = new Set(["full", "assets", "media", "api"]);
+  const RESERVED = new Set(["full", "assets", "media", "api", "stats"]);
   const route = (() => {
     const path = location.pathname.replace(/\/+$/, "");
     if (path === "" || path === "/index.html" || FULL_PATH.test(location.pathname)) return { kind: "main" };

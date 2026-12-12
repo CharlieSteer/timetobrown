@@ -203,6 +203,14 @@ design below is kept because it is the contract the browser relies on.
   `Cache-Control: no-cache`. The browser uses the response's `Date` header to correct for its
   own clock, then adds the visitor's own not-yet-published plays on top. It refetches every 60 s.
 
+### 7.1b Stats page
+
+`ttb_counts.py aggregate` also writes `public/stats.json` (same directory as `plays.json`). Serve it at
+`GET /api/stats.json` with `Cache-Control: no-cache`, the same way as `plays.json`. The page is the
+static file `stats/index.html`: route `/stats` and `/stats/` to it, ahead of the catch-all collection
+location (and add `stats` to the reserved names there). The first aggregate run on the old state
+file recounts the whole log once.
+
 ### 7.2 Design: nginx log + a once-a-minute fold (no database, no extra daemon)
 
 1. nginx (`ttb-web`) appends one line per event to an **events log**:

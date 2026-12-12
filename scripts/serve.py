@@ -27,7 +27,7 @@ SITE = ROOT / "site"
 DATA = ROOT / ".dev-data"
 EVENT = re.compile(r"^/api/(play|download)/([a-z0-9-]{1,80})$")
 PAGE = re.compile(r"^/([a-z0-9-]{1,80})/?(?:[?#].*)?$")
-RESERVED = {"assets", "media", "api"}
+RESERVED = {"assets", "media", "api", "stats"}
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
@@ -50,10 +50,11 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if self.path.split("?")[0] == "/api/plays.json":
+        if self.path.split("?")[0] in ("/api/plays.json", "/api/stats.json"):
             ttb_counts.aggregate(DATA / "events.log", DATA / "state.json",
                                  DATA / "public" / "plays.json", SITE / "library.json")
-            body = (DATA / "public" / "plays.json").read_bytes()
+            name = "stats.json" if "stats" in self.path else "plays.json"
+            body = (DATA / "public" / name).read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -64,6 +65,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def translate_path(self, path):
         # /full and any collection path (/news, /news/) serve the page shell.
+        if path.split("?")[0].rstrip("/") == "/stats":
+            return super().translate_path("/stats/index.html")
         m = PAGE.match(path)
         if m and m.group(1) not in RESERVED:
             path = "/index.html"

@@ -23,6 +23,8 @@ state file is lost, the next run recounts everything from the log.
 Outputs:
   state.json          private: offsets, play/download/verified counts, recent starts
   public/plays.json   public:  {"generated": <ms>, "plays": {...}, "verified": {...}}
+  public/stats.json   public:  history for the /stats page (plays per hour, listeners per day,
+                      session paths). Plays only: downloads are never published.
 
 Standard library only; Python 3.8+.
 """
@@ -60,11 +62,22 @@ def _load_state(path: Path) -> dict:
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
         if state.get("version") == 1:
+            if "hourly" not in state:
+                # Written before history existed: recount the whole log to build it.
+                state["log"] = {"inode": None, "offset": 0}
+                state["plays"], state["downloads"], state["verified"], state["starts"] = {}, {}, {}, []
+                state.update(_history())
             return state
     except (OSError, ValueError):
         pass
     return {"version": 1, "log": {"inode": None, "offset": 0},
-            "plays": {}, "downloads": {}, "verified": {}, "starts": []}
+            "plays": {}, "downloads": {}, "verified": {}, "starts": [], **_history()}
+
+
+def _history() -> dict:
+    # hourly: song -> {hours since epoch: plays}; begun: song -> play-starts;
+    # sess: session -> {d: day, n: plays, f: first song, l: last song}; trans: "a>b" -> n
+    return {"hourly": {}, "begun": {}, "sess": {}, "trans": {}}
 
 
 def _library_ids(path: Path | None) -> list[str] | None:
@@ -75,6 +88,44 @@ def _library_ids(path: Path | None) -> list[str] | None:
         return [s["id"] for s in lib.get("songs", []) if s.get("visibility", "public") != "hidden"]
     except (OSError, ValueError, KeyError):
         return None
+
+
+def _history_play(state: dict, ts: float, song: str, sess: str | None) -> None:
+    h = state["hourly"].setdefault(song, {})
+    hour = str(int(ts // 3600))
+    h[hour] = h.get(hour, 0) + 1
+    if not sess:
+        return
+    sess = sess.lower()
+    cur = state["sess"].get(sess)
+    if cur is None:
+        state["sess"][sess] = {"d": int(ts // 86400), "n": 1, "f": song, "l": song}
+        return
+    key = f"{cur['l']}>{song}"
+    state["trans"][key] = state["trans"].get(key, 0) + 1
+    cur["n"] += 1
+    cur["l"] = song
+
+
+def _stats(state: dict, ids: list[str] | None, generated: int) -> dict:
+    keep = (lambda i: i in ids) if ids is not None else (lambda i: True)
+    hourly = {i: h for i, h in state["hourly"].items() if keep(i)}
+    sessions = state["sess"].values()
+    days, sizes, first = {}, {}, {}
+    for v in sessions:
+        days[str(v["d"])] = days.get(str(v["d"]), 0) + 1
+        sizes[str(min(v["n"], 10))] = sizes.get(str(min(v["n"], 10)), 0) + 1
+        if keep(v["f"]):
+            first[v["f"]] = first.get(v["f"], 0) + 1
+    trans = [[*k.split(">"), n] for k, n in state["trans"].items()
+             if all(keep(x) for x in k.split(">"))]
+    trans.sort(key=lambda t: -t[2])
+    return {"generated": generated, "hourly": hourly,
+            "plays": {i: n for i, n in state["plays"].items() if keep(i)},
+            "verified": {i: n for i, n in state.get("verified", {}).items() if keep(i)},
+            "begun": {i: n for i, n in state["begun"].items() if keep(i)},
+            "listenersByDay": days, "sessionSizes": sizes, "firstSong": first,
+            "transitions": trans[:40]}
 
 
 def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -> dict:
@@ -98,6 +149,7 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
                     pos["inode"], pos["offset"] = st.st_ino, 0
                     state["plays"], state["downloads"] = {}, {}
                     state["verified"], state["starts"] = {}, []
+                    state.update(_history())
                 fh.seek(pos["offset"])
                 chunk = fh.read(st.st_size - pos["offset"])
                 end = chunk.rfind(b"\n") + 1                    # only complete lines
@@ -116,12 +168,15 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
                     if song.startswith("probe-"):
                         continue
                     if kind == "play-start":
+                        state["begun"][song] = state["begun"].get(song, 0) + 1
                         # Only a session-bearing start can vouch for anything.
                         if sess:
                             starts.append([ts, sess.lower(), song])
                         continue
                     bucket = state[KINDS[kind]]
                     bucket[song] = bucket.get(song, 0) + 1
+                    if kind == "play":
+                        _history_play(state, ts, song, sess)
                     if kind == "play" and sess:
                         # One start per play, first in, first out.
                         for k, (sts, ssess, ssong) in enumerate(starts):
@@ -144,6 +199,7 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
             verified = {i: verified.get(i, 0) for i in ids}
         out = {"generated": generated, "plays": plays, "verified": verified}
         _write_json(public, out)
+        _write_json(public.with_name("stats.json"), _stats(state, ids, generated))
         return state
 
 
