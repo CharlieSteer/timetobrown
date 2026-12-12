@@ -52,7 +52,7 @@ fetchable, including the `private` song's audio and lyrics. That is intended.
 
 | Item | Value |
 | --- | --- |
-| Host | Existing Linode `172.105.177.160` (the SichBilden suite host) — no new host |
+| Host | Existing Linode (the SichBilden suite host; IPv4 recorded in `slopfactory`) — no new host |
 | Edge | Traefik 3.7.16, container `suite-edge-traefik-1`, file provider only |
 | Backend | `ttb-web`: `nginx:1.27-alpine`, compose project `ttb`, directory `/opt/ttb` |
 | Network | external Docker network `suite-edge`, alias `ttb-web`; **no published host port** |
@@ -81,16 +81,20 @@ The nginx vhost is `slopfactory/deploy/projects/timetobrown/nginx.conf`: no TLS,
 
 Content only — config changes are a plan change, not a deploy.
 
-**Automatic.** A push to `main` touching `site/` runs `.github/workflows/deploy.yml`: it validates
-`library.json`, rsyncs `site/media/` then the rest over a key that can do nothing but write
-`/opt/ttb/site`, then verifies the live `library.json` hash, the home page (200) and a range request
-(206). Rollback is a dispatch of the same workflow on an older commit.
+**Automatic.** The host runs `ttb-deploy.timer` every two minutes. It fetches `main` from
+`https://github.com/hughyyy/timetobrown`, validates `library.json`, snapshots `/opt/ttb/site`,
+rsyncs media first and the rest second, then verifies the live `library.json` and `app.js`
+hashes, the home page (200) and a range request (206). **The host pulls; GitHub holds no
+deployment key.** Only `main` is deployed, so a branch push cannot publish. Rollback is
+untarring the newest `/opt/ttb/backups/site-<UTC>.tar.gz`. The script and timer live in
+`slopfactory/deploy/projects/timetobrown/`; see slopfactory `docs/20` §10.
 
-**By pull request.** Contributors work on a branch and open a PR. `.github/workflows/pr-song-review.yml`
-classifies it: a change that only touches `site/library.json` and `site/media/<id>/` is
-squash-merged automatically and then deployed; anything else is sent back with
-`REQUEST_CHANGES` for a human. A direct push to `main` is still possible today because
-branch protection needs GitHub Pro on a private repo (slopfactory `docs/20` §11).
+**By pull request.** Contributors work on a branch and open a PR. `main` is protected by the
+`MainPR` ruleset: a pull request and one approval are required, force-pushes and deletion are
+blocked, and there is no bypass list. `.github/workflows/pr-song-review.yml` classifies a PR:
+a change that only touches `site/library.json` and `site/media/<id>/` gets a comment; anything
+else gets `REQUEST_CHANGES` and `needs-review`. The workflow does **not** merge; a human
+approves and merges (merge commits only).
 
 **Manual.** From the slopfactory checkout:
 
@@ -99,21 +103,26 @@ branch protection needs GitHub Pro on a private repo (slopfactory `docs/20` §11
 ./deploy/scripts/deploy-timetobrown.sh --apply    # snapshot, rsync media, rsync the rest, verify
 ```
 
-The workflow install is `slopfactory/deploy/scripts/setup-timetobrown-ci.sh` (host user `ttb`,
-rrsync-only key, four repository secrets).
+The former CI identity was retired on 2026-12-12: the `ttb` rrsync key, the four `DEPLOY_*`
+repository secrets and `.github/workflows/deploy.yml` are gone. The `ttb` user remains only as
+the unprivileged owner of `/opt/ttb/site` and the host-pull service; it has no SSH key and no
+login shell.
 
 The script snapshots `/opt/ttb/site` to `/opt/ttb/backups/site-<UTC>.tar.gz` (last 5 kept), rsyncs
 `site/media/` first and the rest second, then checks the remote `library.json` checksum and that the
 origin answers 200 through Traefik. Rollback is untarring that snapshot.
 
 `install-timetobrown.sh --apply` is the one-time (and re-runnable) config install: `/opt/ttb`,
-`compose.yaml`, `nginx.conf`, the edge routers `ttb.yml`/`ttb-tls.yml`, and the first content sync.
+`compose.yaml`, `nginx.conf`, the edge routers `ttb.yml`/`ttb-tls.yml`, the first content sync,
+and the host-pull script/timer.
 
 ### Adding a song
 
 1. `scripts/add_song.py` — updates `site/library.json` and `site/media/`.
-2. Commit and push (remote: `hughyyy/timetobrown`, private).
-3. `./deploy/scripts/deploy-timetobrown.sh --apply`.
+2. Commit and push to a branch, open a PR, and get it approved and merged into `main`
+   (remote: `hughyyy/timetobrown`, public).
+3. The host deploys `main` within about two minutes. For an immediate publish, run
+   `./deploy/scripts/deploy-timetobrown.sh --apply` from the slopfactory checkout.
 4. If an existing song's files were replaced in place, purge `/media/<song-id>/*` in Cloudflare.
 
 ---
@@ -122,7 +131,7 @@ origin answers 200 through Traefik. Rollback is untarring that snapshot.
 
 | Setting | Value |
 | --- | --- |
-| DNS | `A @ 172.105.177.160` proxied; `A www 172.105.177.160` proxied; TTL Auto |
+| DNS | `A @ <origin IPv4>` proxied; `A www <origin IPv4>` proxied; TTL Auto |
 | AAAA | none — the origin's IPv6 is SLAAC-derived and not stable enough to publish |
 | SSL/TLS mode | Full (strict) |
 | Always Use HTTPS | on |
@@ -157,7 +166,7 @@ Origin negative check (must be 403 — proves the Cloudflare allowlist):
 
 ```bash
 curl -sk -o /dev/null -w '%{http_code}\n' \
-  --resolve www.timetobrown.men:443:172.105.177.160 https://www.timetobrown.men/
+  --resolve www.timetobrown.men:443:<origin IPv4> https://www.timetobrown.men/
 ```
 
 In a browser: the "TTB?" intro fades; the track list shows; a song plays; seeking works; `/full`
@@ -168,8 +177,9 @@ additionally shows the private track; the download button saves an `.mp3`.
 ## 6. What the project does not own
 
 - No server config, no nginx vhost, no deploy script in this repo. `deploy/` is a pointer only.
-- No credentials. The Cloudflare token, the origin key and the SSH key live with the owner / on the host.
-- No CI. Deploys are the owner-run slopfactory scripts above.
+- No deployment credential in GitHub. The Cloudflare token, the origin key and the host admin key
+  live with the owner / on the host. The host-pull deploy reads a public repo and needs no key.
+- No CI deploy. The host pulls `main` on a timer; `slopfactory` owns the script and the timer.
 
 ---
 
@@ -315,7 +325,7 @@ curl -s https://www.timetobrown.men/api/plays.json                   # dn count 
 curl -sI https://www.timetobrown.men/api/plays.json | grep -i cache-control   # no-cache
 ```
 
-Then run a deploy (`deploy-timetobrown.sh --apply`) and confirm the counts are unchanged.
+Then wait for the host timer (or run `deploy-timetobrown.sh --apply`) and confirm the counts are unchanged.
 
 Remove the test events afterwards:
 1. Delete the test lines from `events.log`, e.g. with `sed -i '/ play dn$/d'`. Be careful to
