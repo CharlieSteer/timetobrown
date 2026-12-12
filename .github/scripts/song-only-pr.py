@@ -289,7 +289,7 @@ def self_test():
     ], base, _lib([_song("dn"), _song("dn")]), {}, False)
 
     case("workflow edit", [
-        {"filename": ".github/workflows/deploy.yml", "status": "modified"},
+        {"filename": ".github/workflows/pr-song-review.yml", "status": "modified"},
     ], base, base, {}, False)
 
     failures = 0
@@ -337,7 +337,7 @@ def main():
 
     lines = []
     if allowed:
-        lines.append("**Song-only change** — approved automatically.")
+        lines.append("**Song-only change** — no app code. A human must approve and merge.")
         if summary["songs_added"]:
             lines.append(f"- added: {', '.join('`' + s + '`' for s in summary['songs_added'])}")
         if summary["songs_updated"]:
