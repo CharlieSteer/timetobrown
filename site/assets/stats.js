@@ -53,7 +53,11 @@
   function build(total) {
     const sessions = Object.values(stats.sessionSizes || {}).reduce((a, b) => a + b, 0);
     const begun = Object.values(stats.begun || {}).reduce((a, b) => a + b, 0);
-    const kept = begun ? Math.min(1, total / begun) : null;
+    const credited = Object.values(stats.verified || {}).reduce((a, b) => a + b, 0);
+    const kept = begun ? Math.min(1, credited / begun) : null;
+    // Plays the sessions account for: most of the log predates session ids, so this is
+    // what an average visit really is.
+    const inSessions = Number(stats.sessionPlays || 0) || total;
     const series = dailySeries();
     const named = (id) => (byId.get(id) || { title: id }).title;
 
@@ -65,7 +69,7 @@
           <div class="big"><span id="total" aria-label="${total} plays">0</span><small id="h-hero">plays since ${esc(dayLabel(series[0].d))}</small></div>
           <div class="facts">
             ${sessions ? `<div class="fact"><b data-count="${sessions}">0</b><span>listeners</span></div>
-            <div class="fact"><b data-count="${(total / sessions).toFixed(1)}" data-dp="1">0</b><span>plays each</span></div>` : ""}
+            <div class="fact"><b data-count="${(inSessions / sessions).toFixed(1)}" data-dp="1">0</b><span>plays each</span></div>` : ""}
             ${kept != null ? `<div class="fact"><b data-count="${Math.round(kept * 100)}" data-suffix="%">0</b><span>get past 30 seconds</span></div>` : ""}
           </div>
         </div>
@@ -266,7 +270,7 @@
     const max = Math.max(...list.map((x) => x.p), 1);
     $("songs").innerHTML = list.map((x, i) => {
       const art = x.s.thumb || x.s.cover;
-      const kept = x.b ? Math.min(100, Math.round((x.p / x.b) * 100)) : null;
+      const kept = x.b ? Math.min(100, Math.round((x.v / x.b) * 100)) : null;
       return `<li class="srow">
         <span class="n">${String(i + 1).padStart(2, "0")}</span>
         ${art ? `<img src="/${esc(art)}" alt="" width="56" height="56" loading="lazy">` : `<span class="blank"></span>`}

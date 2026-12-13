@@ -67,6 +67,13 @@ def _load_state(path: Path) -> dict:
                 state["log"] = {"inode": None, "offset": 0}
                 state["plays"], state["downloads"], state["verified"], state["starts"] = {}, {}, {}, []
                 state.update(_history())
+            # Sessions used to be keyed by cookie alone. Re-key them to their first day so a
+            # returning browser is counted once per day from here on, not twice.
+            if state.get("sess"):
+                state["sess"] = {
+                    (k if ":" in k else f"{v['d']}:{k}"): v
+                    for k, v in state["sess"].items()
+                }
             return state
     except (OSError, ValueError):
         pass
@@ -96,13 +103,16 @@ def _history_play(state: dict, ts: float, song: str, sess: str | None) -> None:
     h[hour] = h.get(hour, 0) + 1
     if not sess:
         return
-    sess = sess.lower()
-    cur = state["sess"].get(sess)
+    # A listener is one browser on one day, so the session key carries the day: a browser
+    # that comes back tomorrow starts a new visit instead of extending yesterday's.
+    day = int(ts // 86400)
+    key = f"{day}:{sess.lower()}"
+    cur = state["sess"].get(key)
     if cur is None:
-        state["sess"][sess] = {"d": int(ts // 86400), "n": 1, "f": song, "l": song}
+        state["sess"][key] = {"d": day, "n": 1, "f": song, "l": song}
         return
-    key = f"{cur['l']}>{song}"
-    state["trans"][key] = state["trans"].get(key, 0) + 1
+    trans = f"{cur['l']}>{song}"
+    state["trans"][trans] = state["trans"].get(trans, 0) + 1
     cur["n"] += 1
     cur["l"] = song
 
@@ -110,13 +120,16 @@ def _history_play(state: dict, ts: float, song: str, sess: str | None) -> None:
 def _stats(state: dict, ids: list[str] | None, generated: int) -> dict:
     keep = (lambda i: i in ids) if ids is not None else (lambda i: True)
     hourly = {i: h for i, h in state["hourly"].items() if keep(i)}
-    sessions = state["sess"].values()
+    sessions = list(state["sess"].values())
     days, sizes, first = {}, {}, {}
     for v in sessions:
         days[str(v["d"])] = days.get(str(v["d"]), 0) + 1
         sizes[str(min(v["n"], 10))] = sizes.get(str(min(v["n"], 10)), 0) + 1
         if keep(v["f"]):
             first[v["f"]] = first.get(v["f"], 0) + 1
+    # Plays the sessions account for. Most of the log predates session ids, so this is
+    # smaller than the all-time play total and is what "plays each" must divide by.
+    session_plays = sum(v["n"] for v in sessions)
     trans = [[*k.split(">"), n] for k, n in state["trans"].items()
              if all(keep(x) for x in k.split(">"))]
     trans.sort(key=lambda t: -t[2])
@@ -125,7 +138,7 @@ def _stats(state: dict, ids: list[str] | None, generated: int) -> dict:
             "verified": {i: n for i, n in state.get("verified", {}).items() if keep(i)},
             "begun": {i: n for i, n in state["begun"].items() if keep(i)},
             "listenersByDay": days, "sessionSizes": sizes, "firstSong": first,
-            "transitions": trans[:40]}
+            "sessionPlays": session_plays, "transitions": trans[:40]}
 
 
 def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -> dict:
