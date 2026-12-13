@@ -284,6 +284,21 @@
       "thumb": "media/cyberpsychosis/thumb.jpg",
       "lyrics": "media/cyberpsychosis/lyrics.md",
       "sync": "media/cyberpsychosis/lyrics.sync.json"
+    },
+    {
+      "id": "no-condiments",
+      "title": "No Condiments",
+      "artist": "hugh & jacob",
+      "subtitle": "",
+      "release": "",
+      "visibility": "private",
+      "added": "2026-12-13T10:10:44Z",
+      "duration": 154.8,
+      "audio": "media/no-condiments/no-condiments.mp3",
+      "cover": "media/no-condiments/cover.jpg",
+      "thumb": "media/no-condiments/thumb.jpg",
+      "lyrics": "media/no-condiments/lyrics.md",
+      "sync": null
     }
   ]
 }
