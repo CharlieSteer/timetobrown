@@ -128,12 +128,12 @@ the same time.
 ## Stats page
 
 `/stats` is a page of graphs built from the play log: plays per day, listeners per day, songs ranked
-(with how many get past 30 seconds), a weekday-by-hour heatmap, how long visits are, first songs and
-song-to-song moves, and how new songs pick up plays. It reads `/api/stats.json`, which
-`ttb_counts.py aggregate` writes next to `plays.json`. Plays only; downloads are never published.
-The page isn't linked from the main page. The server needs `/stats` (page) and `/api/stats.json`
-routed like `/api/plays.json`; see `docs/HOSTING.md` §7. The first run after this change recounts the
-whole log to build the history.
+(with how many announced listens reach 30 seconds, counted only from the day starts began being
+recorded), a weekday-by-hour heatmap, how long visits are, first songs and song-to-song moves, and how
+new songs pick up plays. It reads `/api/stats.json`, which `ttb_counts.py aggregate` writes next to
+`plays.json`. Plays only; downloads are never published. The page isn't linked from the main page; the
+server routes `/stats` and `/api/stats.json` (slopfactory nginx, see `docs/HOSTING.md` §7). The first
+run after the history changes recounts the whole log once.
 
 ## Preview locally
 
