@@ -93,9 +93,6 @@
   // hold just the starred songs.
   let favs = new Set([].concat(store.get("favs", [])));
   let favOnly = store.get("favOnly", false) === true;
-  // Songs this browser has listened to (a counted play). A song is "new" until then, but
-  // only if it was added on or after library.site.newSince, so the back catalogue never is.
-  let heard = new Set([].concat(store.get("heard", [])));
   let syncMarks = [];      // sync-authoring mode: times for the lyric lines
   let outroMark = null;    // sync-authoring mode: time the singing stops (optional)
 
@@ -210,7 +207,10 @@
   /* ----------------------------------------------------------------- list */
   // One source of truth for what the page shows, used by the renderer AND by the play
   // order: a song plays next to the one below it on screen, not next in the library.
-  const isNew = (s) => !!s && !heard.has(s.id) && !!site.newSince && songTime(s) >= (Date.parse(site.newSince) || Infinity);
+  // "New" is a time window, not per-browser state: a song added in the last 72 hours is new
+  // for everyone, and the New section mirrors it above the groups that still list it.
+  const NEW_MS = 72 * 3600e3;
+  const isNew = (s) => { const t = songTime(s); return !!t && Date.now() - t < NEW_MS; };
   const inQueue = (i) => !favOnly || favs.has(songs[i]?.id);
 
   function songGroups(everything = false) {
@@ -223,21 +223,32 @@
       if (!everything && !inQueue(i)) return;
       // On /full, private songs get their own group after every public one.
       const key = byDay ? dayLabel(s.added)
-        : isNew(s) ? "New"
         : !collection && s.visibility === "private" ? "Bonus"
         : byRelease ? (s.release || "Singles") : "";
       let g = groups.find((g) => g.key === key);
       if (!g) groups.push((g = { key, items: [] }));
       g.items.push(i);
     });
-    // New songs lead the page.
-    groups.sort((a, b) => (b.key === "New" && !byDay) - (a.key === "New" && !byDay));
+    // The New section mirrors the last 72 hours above the list without moving anything:
+    // those songs stay in their own group below. Newest first. On /full the mirror picks
+    // up bonus tracks too, because they are already in the visible list.
+    if (!collection) {
+      const fresh = songs
+        .map((s, i) => i)
+        .filter((i) => (everything || inQueue(i)) && isNew(songs[i]))
+        .sort((a, b) => songTime(songs[b]) - songTime(songs[a]));
+      if (fresh.length) groups.unshift({ key: "New", items: fresh, mirror: true });
+    }
     return { groups, byDay };
   }
 
-  // The order the page reads top to bottom.
+  // The order the page reads top to bottom, each song once: the New section's first
+  // appearance wins, then the groups below.
   function displayOrder(everything = false) {
-    return songGroups(everything).groups.flatMap((g) => g.items);
+    const seen = new Set(), out = [];
+    for (const { items } of songGroups(everything).groups)
+      for (const i of items) if (!seen.has(i)) { seen.add(i); out.push(i); }
+    return out;
   }
 
   function renderList() {
@@ -271,7 +282,7 @@
       if (!byDay) n = 0;
       return `
       ${g.key ? `<h2 class="release">${esc(g.key)}</h2>` : ""}
-      <ol class="tracks">${g.items.map((i) => trackRow(songs[i], i, ++n)).join("")}</ol>`;
+      <ol class="tracks">${g.items.map((i) => trackRow(songs[i], i, ++n, !g.mirror)).join("")}</ol>`;
     }).join("");
 
     renderPlays();
@@ -305,7 +316,7 @@
     });
   }
 
-  function trackRow(s, i, n) {
+  function trackRow(s, i, n, tag = true) {
     const art = s.thumb || s.cover;
     return `
       <li class="track" tabindex="0" data-index="${i}">
@@ -313,7 +324,7 @@
         ${art ? `<img class="t-art" src="${esc(url(art))}" alt="" loading="lazy" width="56" height="56">`
               : `<span class="t-art blank"></span>`}
         <div class="t-text">
-          <div class="t-title">${esc(s.title)}${s.visibility === "private" ? '<span class="tag">bonus</span>' : ""}${isNew(s) ? '<span class="tag new">new</span>' : ""}</div>
+          <div class="t-title">${esc(s.title)}${s.visibility === "private" ? '<span class="tag">bonus</span>' : ""}${tag && isNew(s) ? '<span class="tag new">new</span>' : ""}</div>
           ${subline(s) ? `<div class="t-sub">${esc(subline(s))}</div>` : ""}
         </div>
         <span class="t-dur">${s.duration ? fmt(s.duration) : ""}<span class="t-plays" data-id="${esc(s.id)}"></span></span>
@@ -824,21 +835,7 @@
   function countPass(dur) {
     if (!passCounted && dur && listened >= Math.min(PLAY_THRESHOLD, dur / 2)) {
       passCounted = true;
-      markHeard(songs[current].id);
       recordPlay(songs[current].id, passDeferred);
-    }
-  }
-
-  // Once heard, a song loses its NEW badge. The list is redrawn only when the visitor is
-  // back on it, so rows don't jump around while the player is open.
-  function markHeard(id) {
-    if (heard.has(id)) return;
-    const wasNew = isNew(songs.find((x) => x.id === id));
-    heard.add(id);
-    store.set("heard", [...heard]);
-    if (wasNew) {
-      document.querySelectorAll(`.track .t-fav[data-id="${CSS.escape(id)}"]`).forEach((b) =>
-        b.closest(".track").querySelector(".tag.new")?.remove());
     }
   }
 
