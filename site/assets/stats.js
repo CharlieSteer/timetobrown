@@ -2,6 +2,14 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  // The deployed policy is style-src 'self', which blocks inline style attributes. Numbers
+  // travel in data-* and become CSS custom properties through the CSSOM, which CSP allows.
+  const VAR_KEYS = ["w", "v", "i", "x", "y", "o", "h"];
+  function applyVars(root, sel) {
+    root.querySelectorAll(sel).forEach((n) => {
+      for (const k of VAR_KEYS) if (n.dataset[k] != null) n.style.setProperty("--" + k, n.dataset[k]);
+    });
+  }
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const NS = "http://www.w3.org/2000/svg";
   const DAY = 86400000;
@@ -64,7 +72,7 @@
     $("updated").textContent = "Updated " + new Date(stats.generated).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
     $("main").innerHTML = `
-      <section class="hero" style="margin-top:8px" aria-labelledby="h-hero">
+      <section class="hero hero-first" aria-labelledby="h-hero">
         <div class="hero-top">
           <div class="big"><span id="total" aria-label="${total} plays">0</span><small id="h-hero">plays since ${esc(dayLabel(series[0].d))}</small></div>
           <div class="facts">
@@ -262,7 +270,7 @@
 
   /* ---------------------------------------------------------------- songs */
   function bar(w, v, i) {
-    return `<div class="track-bar"><div class="bar-all" style="--w:${w}%;--i:${i}"><div class="bar-ver" style="--v:${v}%"></div></div></div>`;
+    return `<div class="track-bar"><div class="bar-all" data-w="${w}%" data-i="${i}"><div class="bar-ver" data-v="${v}%"></div></div></div>`;
   }
   function renderSongs(named) {
     const plays = stats.plays || {}, ver = stats.verified || {}, begun = stats.begun || {};
@@ -279,6 +287,7 @@
           ${bar((x.p / max) * 100, x.p ? (x.v / x.p) * 100 : 0, i)}</div>
         <span class="v">${fmtN(x.p)}</span></li>`;
     }).join("");
+    applyVars($("songs"), ".bar-all, .bar-ver");
   }
 
   /* -------------------------------------------------------------- heatmap */
@@ -296,10 +305,11 @@
     let html = `<span></span>` + Array.from({ length: 24 }, (_, x) => `<span class="h">${x % 6 === 0 ? hours(x) : ""}</span>`).join("");
     grid.forEach((row, y) => {
       html += `<span class="d">${days[y]}</span>` + row.map((n, x) =>
-        `<span class="c ${n ? "" : "zero"}" style="--x:${x};--y:${y};--o:${n ? (0.14 + 0.86 * Math.sqrt(n / max)).toFixed(3) : 1}" data-tip="${days[y]} ${hours(x)}: ${n} plays"></span>`).join("");
+        `<span class="c ${n ? "" : "zero"}" data-x="${x}" data-y="${y}" data-o="${n ? (0.14 + 0.86 * Math.sqrt(n / max)).toFixed(3) : 1}" data-tip="${days[y]} ${hours(x)}: ${n} plays"></span>`).join("");
     });
     const host = $("heat");
     host.innerHTML = html;
+    applyVars(host, ".c");
     host.style.position = "relative";
     const t = tip(host);
     host.addEventListener("pointermove", (e) => {
@@ -314,23 +324,26 @@
   /* ------------------------------------------------------------- journeys */
   function brows(rows, max) {
     return rows.map((r, i) => `<div class="brow"><span class="l">${r.l}</span><span class="v">${fmtN(r.n)}</span>
-      <div class="track-bar"><div class="bar-all" style="--w:${(r.n / max) * 100}%;--i:${i}"></div></div></div>`).join("")
-      || `<p class="empty" style="padding:16px 0">Nothing yet.</p>`;
+      <div class="track-bar"><div class="bar-all" data-w="${(r.n / max) * 100}%" data-i="${i}"></div></div></div>`).join("")
+      || `<p class="empty tight">Nothing yet.</p>`;
   }
   function renderPath(named) {
     const sizes = stats.sessionSizes || {};
     const counts = Array.from({ length: 10 }, (_, i) => sizes[i + 1] || 0);
     const max = Math.max(...counts, 1);
-    $("hist").innerHTML = `<div class="hist">${counts.map((n, i) => `<div style="--h:${(n / max) * 100}%;--i:${i}" title="${n} listeners"><span>${n || ""}</span></div>`).join("")}</div>
+    $("hist").innerHTML = `<div class="hist">${counts.map((n, i) => `<div data-h="${(n / max) * 100}%" data-i="${i}" title="${n} listeners"><span>${n || ""}</span></div>`).join("")}</div>
       <div class="hist-x">${counts.map((_, i) => `<span>${i === 9 ? "10+" : i + 1}</span>`).join("")}</div>`;
+    applyVars($("hist"), ".hist div");
 
     const first = Object.entries(stats.firstSong || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
     $("first").innerHTML = brows(first.map(([id, n]) => ({ l: esc(named(id)), n })), first[0] ? first[0][1] : 1);
+    applyVars($("first"), ".bar-all");
 
     const next = (stats.transitions || []).slice(0, 8);
     $("next").innerHTML = brows(next.map(([a, b, n]) => ({
       l: a === b ? `${esc(named(a))} <em>again</em>` : `${esc(named(a))} <em>then</em> ${esc(named(b))}`, n,
     })), next[0] ? next[0][2] : 1);
+    applyVars($("next"), ".bar-all");
   }
 
   /* ------------------------------------------------------- new song uptake */
