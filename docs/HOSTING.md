@@ -230,6 +230,11 @@ day. `sessionPlays` is the play total those visits account for — smaller than 
 the log predates session ids — and it is what the page divides by for plays per listener. Downloads
 are never published.
 
+`since` and `playsSince` bound the 30-second rate. `since` is the first play-start ever logged, and
+`playsSince` counts, per song, the plays at or after it. Plays before `since` cannot be rated — the
+site was not recording starts yet — and a play already means 30 seconds were reached, so the rate is
+`playsSince / begun`. It describes announced listens only and starts empty on a fresh log.
+
 ### 7.2 Design: nginx log + a once-a-minute fold (no database, no extra daemon)
 
 1. nginx (`ttb-web`) appends one line per event to an **events log**:

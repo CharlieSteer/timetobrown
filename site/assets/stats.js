@@ -61,8 +61,9 @@
   function build(total) {
     const sessions = Object.values(stats.sessionSizes || {}).reduce((a, b) => a + b, 0);
     const begun = Object.values(stats.begun || {}).reduce((a, b) => a + b, 0);
-    const credited = Object.values(stats.verified || {}).reduce((a, b) => a + b, 0);
-    const kept = begun ? Math.min(1, credited / begun) : null;
+    const passed = Object.values(stats.playsSince || {}).reduce((a, b) => a + b, 0);
+    const kept = begun ? Math.min(1, passed / begun) : null;
+    const sinceLabel = stats.since ? new Date(stats.since).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
     // Plays the sessions account for: most of the log predates session ids, so this is
     // what an average visit really is.
     const inSessions = Number(stats.sessionPlays || 0) || total;
@@ -86,13 +87,12 @@
           <div class="seg" id="range" role="group" aria-label="Time range"></div>
         </div>
         <div class="plot" id="hero-plot"></div>
-        <p class="note">A listener is one browser in one day. A play is 30 seconds of listening, or half the song if it's shorter. Days run on UTC.</p>
+        <p class="note">A listener is one browser in one day. A play is 30 seconds of listening, or half the song if it's shorter. Days run on UTC.${sinceLabel ? ` The 30-second rate counts announced listens from ${sinceLabel}, when the site began recording them; earlier plays are left out of it.` : ""}</p>
       </section>
 
       <section aria-labelledby="h-songs">
         <h2 id="h-songs">Songs</h2>
-        <p class="lede">Every song, most played first.</p>
-        <div class="mini-key"><span><i class="solid"></i>Confirmed listens</span><span><i></i>Counted without a recorded start</span></div>
+        <p class="lede">Every song, most played first. The percentage is how many announced listens reached 30 seconds.</p>
         <ol class="rows reveal" id="songs"></ol>
       </section>
 
@@ -269,25 +269,25 @@
   }
 
   /* ---------------------------------------------------------------- songs */
-  function bar(w, v, i) {
-    return `<div class="track-bar"><div class="bar-all" data-w="${w}%" data-i="${i}"><div class="bar-ver" data-v="${v}%"></div></div></div>`;
+  function bar(w, i) {
+    return `<div class="track-bar"><div class="bar-all" data-w="${w}%" data-i="${i}"></div></div>`;
   }
   function renderSongs(named) {
-    const plays = stats.plays || {}, ver = stats.verified || {}, begun = stats.begun || {};
-    const list = songs.map((s) => ({ s, p: plays[s.id] || 0, v: ver[s.id] || 0, b: begun[s.id] || 0 })).sort((a, b) => b.p - a.p);
+    const plays = stats.plays || {}, passed = stats.playsSince || {}, begun = stats.begun || {};
+    const list = songs.map((s) => ({ s, p: plays[s.id] || 0, ps: passed[s.id] || 0, b: begun[s.id] || 0 })).sort((a, b) => b.p - a.p);
     const max = Math.max(...list.map((x) => x.p), 1);
     $("songs").innerHTML = list.map((x, i) => {
       const art = x.s.thumb || x.s.cover;
-      const kept = x.b ? Math.min(100, Math.round((x.v / x.b) * 100)) : null;
+      const kept = x.b ? Math.min(100, Math.round((x.ps / x.b) * 100)) : null;
       return `<li class="srow">
         <span class="n">${String(i + 1).padStart(2, "0")}</span>
         ${art ? `<img src="/${esc(art)}" alt="" width="56" height="56" loading="lazy">` : `<span class="blank"></span>`}
         <div><div class="t">${esc(x.s.title)}</div>
           <div class="s">${kept != null ? `${kept}% get past 30 seconds` : "No starts recorded"}</div>
-          ${bar((x.p / max) * 100, x.p ? (x.v / x.p) * 100 : 0, i)}</div>
+          ${bar((x.p / max) * 100, i)}</div>
         <span class="v">${fmtN(x.p)}</span></li>`;
     }).join("");
-    applyVars($("songs"), ".bar-all, .bar-ver");
+    applyVars($("songs"), ".bar-all");
   }
 
   /* -------------------------------------------------------------- heatmap */

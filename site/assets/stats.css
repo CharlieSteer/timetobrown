@@ -53,16 +53,8 @@
 .srow .s { font: 12px var(--mono); color: var(--dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .srow .v { font: 600 18px var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
 .track-bar { height: 6px; margin-top: 8px; background: transparent; }
-.bar-all, .bar-ver { height: 100%; transition: width 1100ms var(--ease); width: 0; transition-delay: calc(var(--i, 0) * 45ms); }
-.bar-all { border: 1px solid var(--dim); border-left: 0; background: transparent; }
-.bar-ver { background: var(--fg); border: 0; }
+.bar-all { height: 100%; width: 0; transition: width 1100ms var(--ease); transition-delay: calc(var(--i, 0) * 45ms); border: 1px solid var(--dim); border-left: 0; background: transparent; }
 .in .bar-all { width: var(--w); }
-.in .bar-ver { width: var(--v); }
-.bar-all { position: relative; }
-.bar-ver { position: absolute; left: 0; top: 0; height: 100%; }
-.mini-key { display: flex; gap: 20px; font: 12px var(--mono); color: var(--dim); margin: 0 0 10px; }
-.mini-key i { display: inline-block; width: 14px; height: 8px; margin-right: 6px; border: 1px solid var(--dim); }
-.mini-key i.solid { background: var(--fg); border-color: var(--fg); }
 
 /* ---------- heatmap ---------- */
 .heat { display: grid; grid-template-columns: 34px repeat(24, minmax(0, 1fr)); gap: 3px; }
@@ -103,7 +95,7 @@
   .big small { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bar-all, .bar-ver, .hist div, .heat .c { transition: none; }
+  .bar-all, .hist div, .heat .c { transition: none; }
 }
 
 .plot svg text.lbl { font: 12px var(--mono); }

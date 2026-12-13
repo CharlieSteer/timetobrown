@@ -62,7 +62,7 @@ def _load_state(path: Path) -> dict:
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
         if state.get("version") == 1:
-            if "hourly" not in state:
+            if "hourly" not in state or "since" not in state:
                 # Written before history existed: recount the whole log to build it.
                 state["log"] = {"inode": None, "offset": 0}
                 state["plays"], state["downloads"], state["verified"], state["starts"] = {}, {}, {}, []
@@ -83,8 +83,12 @@ def _load_state(path: Path) -> dict:
 
 def _history() -> dict:
     # hourly: song -> {hours since epoch: plays}; begun: song -> play-starts;
-    # sess: session -> {d: day, n: plays, f: first song, l: last song}; trans: "a>b" -> n
-    return {"hourly": {}, "begun": {}, "sess": {}, "trans": {}}
+    # sess: "day:sid" -> {d: day, n: plays, f: first song, l: last song}; trans: "a>b" -> n.
+    # since: epoch seconds of the first play-start ever. Plays before it were logged when
+    # nothing recorded a start, so they cannot be rated and are excluded; playsSince holds
+    # the per-song plays at or after it (a play already means 30 seconds were reached).
+    return {"hourly": {}, "begun": {}, "sess": {}, "trans": {},
+            "since": None, "playsSince": {}}
 
 
 def _library_ids(path: Path | None) -> list[str] | None:
@@ -138,7 +142,9 @@ def _stats(state: dict, ids: list[str] | None, generated: int) -> dict:
             "verified": {i: n for i, n in state.get("verified", {}).items() if keep(i)},
             "begun": {i: n for i, n in state["begun"].items() if keep(i)},
             "listenersByDay": days, "sessionSizes": sizes, "firstSong": first,
-            "sessionPlays": session_plays, "transitions": trans[:40]}
+            "sessionPlays": session_plays, "transitions": trans[:40],
+            "since": int(state["since"] * 1000) if state.get("since") else None,
+            "playsSince": {i: n for i, n in state.get("playsSince", {}).items() if keep(i)}}
 
 
 def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -> dict:
@@ -168,6 +174,8 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
                 end = chunk.rfind(b"\n") + 1                    # only complete lines
                 state.setdefault("verified", {})
                 state.setdefault("starts", [])
+                state.setdefault("since", None)
+                state.setdefault("playsSince", {})
                 starts = state["starts"]
                 last_ts = 0.0
                 for raw in chunk[:end].decode("utf-8", "replace").splitlines():
@@ -181,6 +189,8 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
                     if song.startswith("probe-"):
                         continue
                     if kind == "play-start":
+                        if state["since"] is None or ts < state["since"]:
+                            state["since"] = ts
                         state["begun"][song] = state["begun"].get(song, 0) + 1
                         # Only a session-bearing start can vouch for anything.
                         if sess:
@@ -190,6 +200,8 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
                     bucket[song] = bucket.get(song, 0) + 1
                     if kind == "play":
                         _history_play(state, ts, song, sess)
+                        if state["since"] is not None and ts >= state["since"]:
+                            state["playsSince"][song] = state["playsSince"].get(song, 0) + 1
                     if kind == "play" and sess:
                         # One start per play, first in, first out.
                         for k, (sts, ssess, ssong) in enumerate(starts):
