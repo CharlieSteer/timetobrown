@@ -63,6 +63,8 @@ img { display: block; }
   border: 1px solid var(--line); font: 12px var(--mono); color: var(--dim);
   text-transform: uppercase; letter-spacing: 0.08em;
 }
+.stats-link { text-decoration: none; }
+.stats-link:hover, .stats-link:focus-visible { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .fav-filter span, .fav-filter svg { display: block; width: 14px; height: 14px; }
 .fav-filter[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
 .fav[aria-pressed="true"] svg path, .fav-filter[aria-pressed="true"] svg path { fill: currentColor; }
