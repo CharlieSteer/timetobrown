@@ -61,8 +61,12 @@
   function build(total) {
     const sessions = Object.values(stats.sessionSizes || {}).reduce((a, b) => a + b, 0);
     const begun = Object.values(stats.begun || {}).reduce((a, b) => a + b, 0);
-    const passed = Object.values(stats.playsSince || {}).reduce((a, b) => a + b, 0);
-    const kept = begun ? Math.min(1, passed / begun) : null;
+    const inWindow = Object.values(stats.playsSince || {}).reduce((a, b) => a + b, 0);
+    // Plays from before starts were recorded cannot have a denominator. Each one already
+    // proves a full listen, so it is counted on both sides: one listen announced, one
+    // reached 30 seconds. Skips stay in the denominator, replays are capped at 100%.
+    const tracked = begun + Math.max(0, total - inWindow);
+    const kept = tracked ? Math.min(1, total / tracked) : null;
     const sinceLabel = stats.since ? new Date(stats.since).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
     // Plays the sessions account for: most of the log predates session ids, so this is
     // what an average visit really is.
@@ -79,7 +83,7 @@
           <div class="facts">
             ${sessions ? `<div class="fact"><b data-count="${sessions}">0</b><span>listeners</span></div>
             <div class="fact"><b data-count="${(inSessions / sessions).toFixed(1)}" data-dp="1">0</b><span>plays each</span></div>` : ""}
-            ${kept != null ? `<div class="fact"><b data-count="${Math.round(kept * 100)}" data-suffix="%">0</b><span>get past 30 seconds</span></div>` : ""}
+            ${kept != null ? `<div class="fact"><b data-count="${Math.round(kept * 100)}" data-suffix="%">0</b><span>estimated full listens</span></div>` : ""}
           </div>
         </div>
         <div class="chart-bar">
@@ -87,12 +91,12 @@
           <div class="seg" id="range" role="group" aria-label="Time range"></div>
         </div>
         <div class="plot" id="hero-plot"></div>
-        <p class="note">A listener is one browser in one day. A play is 30 seconds of listening, or half the song if it's shorter. Days run on UTC.${sinceLabel ? ` The 30-second rate counts announced listens from ${sinceLabel}, when the site began recording them; earlier plays are left out of it.` : ""}</p>
+        <p class="note">A listener is one browser in one day. A play is 30 seconds of listening, or half the song if it's shorter. Days run on UTC.${sinceLabel ? ` The full-listen rate divides every play by the listens that announced themselves: skips lower it, and plays from before ${sinceLabel} — when nothing recorded a start — count as listens that were fully played.` : ""}</p>
       </section>
 
       <section aria-labelledby="h-songs">
         <h2 id="h-songs">Songs</h2>
-        <p class="lede">Every song, most played first. The percentage is how many announced listens reached 30 seconds.</p>
+        <p class="lede">Every song, most played first. The percentage is how many announced listens reached 30 seconds — eliminating early-song skips and preventing rewinds from being recounted.</p>
         <ol class="rows reveal" id="songs"></ol>
       </section>
 
@@ -116,6 +120,12 @@
         <h2 id="h-new">New songs, first days</h2>
         <p class="lede">Total plays since each song was added, hour by hour. The newest is the bright line.</p>
         <div class="plot reveal" id="new-plot"></div>
+      </section>
+
+      <section aria-labelledby="h-live">
+        <h2 id="h-live">Just played</h2>
+        <p class="lede">The last 50 plays, newest first. The list refreshes every minute; the clock beside each play counts up in your browser.</p>
+        <ol class="log reveal" id="live-log"><li class="empty tight">Loading the log…</li></ol>
       </section>`;
 
     countUps(total);
@@ -124,6 +134,7 @@
     renderHeat();
     renderPath(named);
     renderNew();
+    startLive();
     observe();
   }
 
@@ -278,12 +289,13 @@
     const max = Math.max(...list.map((x) => x.p), 1);
     $("songs").innerHTML = list.map((x, i) => {
       const art = x.s.thumb || x.s.cover;
-      const kept = x.b ? Math.min(100, Math.round((x.ps / x.b) * 100)) : null;
+      const tracked = x.b + Math.max(0, x.p - x.ps);
+      const kept = tracked ? Math.min(100, Math.round((x.p / tracked) * 100)) : null;
       return `<li class="srow">
         <span class="n">${String(i + 1).padStart(2, "0")}</span>
         ${art ? `<img src="/${esc(art)}" alt="" width="56" height="56" loading="lazy">` : `<span class="blank"></span>`}
         <div><div class="t">${esc(x.s.title)}</div>
-          <div class="s">${kept != null ? `${kept}% get past 30 seconds` : "No starts recorded"}</div>
+          <div class="s">${kept != null ? `${kept}% estimated full listens` : "No starts recorded"}</div>
           ${bar((x.p / max) * 100, i)}</div>
         <span class="v">${fmtN(x.p)}</span></li>`;
     }).join("");
@@ -396,6 +408,46 @@
     draw();
     host.dataset.drawn = "1";
     new ResizeObserver(() => draw()).observe(host);
+  }
+
+  /* ------------------------------------------------------------- live log */
+  const ago = (ms) => {
+    const sec = Math.max(0, Math.round((Date.now() - ms) / 1000));
+    if (sec < 60) return `played ${sec}s ago`;
+    const min = Math.floor(sec / 60);
+    if (min < 60) return `played ${min}m${String(sec % 60).padStart(2, "0")}s ago`;
+    return `played ${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}m ago`;
+  };
+  function tickAgo() {
+    document.querySelectorAll("#live-log .ago").forEach((n) => { n.textContent = ago(Number(n.dataset.t)); });
+  }
+  function startLive() {
+    const host = $("live-log");
+    const render = (plays) => {
+      host.innerHTML = plays.map((p) => {
+        const s = byId.get(p.id);
+        const art = s && (s.thumb || s.cover);
+        return `<li class="prow">
+          ${art ? `<img src="/${esc(art)}" alt="" width="40" height="40" loading="lazy">` : `<span class="blank"></span>`}
+          <a class="t" href="/#${esc(p.id)}">${s ? esc(s.title) : esc(p.id)}</a>
+          <span class="ago" data-t="${p.t}">${ago(p.t)}</span></li>`;
+      }).join("") || `<li class="empty tight">Nothing yet.</li>`;
+      tickAgo();
+    };
+    const load = async () => {
+      try {
+        const r = await fetch("/api/recent.json", { cache: "no-cache" });
+        if (!r.ok) throw 0;
+        render(((await r.json()).plays || []).slice(0, 50));
+      } catch {
+        if (!host.querySelector(".prow")) host.innerHTML = `<li class="empty tight">The play log isn't available yet.</li>`;
+      }
+    };
+    load();
+    // One fetch a minute while the tab is visible; the count-up is local, so a page
+    // left open costs the server nothing between fetches.
+    setInterval(() => { if (!document.hidden) load(); }, 60000);
+    setInterval(tickAgo, 1000);
   }
 
   /* ------------------------------------------------- draw when scrolled to */

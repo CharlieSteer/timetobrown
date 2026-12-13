@@ -24,7 +24,10 @@ Outputs:
   state.json          private: offsets, play/download/verified counts, recent starts
   public/plays.json   public:  {"generated": <ms>, "plays": {...}, "verified": {...}}
   public/stats.json   public:  history for the /stats page (plays per hour, listeners per day,
-                      session paths). Plays only: downloads are never published.
+                      session paths). Plays only: downloads are never published. Rebuilt at
+                      most every STATS_EVERY seconds, never per request.
+  public/recent.json  public:  the last 50 plays, newest first, with epoch-ms times only, so
+                      the page can count up locally. Rewritten on every run.
 
 Standard library only; Python 3.8+.
 """
@@ -48,6 +51,10 @@ KINDS = {"play": "plays", "download": "downloads"}
 # A play is "verified" when a play-start for the same session and song arrived first.
 # Each start vouches for at most one play, so a replay loop needs a new start every pass.
 START_MAX_AGE = 1800
+# stats.json is assembled on this cadence, not per request: the page revalidates a
+# cached file, and nothing there needs to be fresher than a few minutes.
+STATS_EVERY = 300
+
 
 
 def _write_json(path: Path, data: dict) -> None:
@@ -62,7 +69,7 @@ def _load_state(path: Path) -> dict:
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
         if state.get("version") == 1:
-            if "hourly" not in state or "since" not in state:
+            if any(k not in state for k in ("hourly", "since", "recent")):
                 # Written before history existed: recount the whole log to build it.
                 state["log"] = {"inode": None, "offset": 0}
                 state["plays"], state["downloads"], state["verified"], state["starts"] = {}, {}, {}, []
@@ -87,8 +94,10 @@ def _history() -> dict:
     # since: epoch seconds of the first play-start ever. Plays before it were logged when
     # nothing recorded a start, so they cannot be rated and are excluded; playsSince holds
     # the per-song plays at or after it (a play already means 30 seconds were reached).
+    # recent: the last plays, [[epoch, song], ...] oldest first, for the live log;
+    # statsAt: epoch seconds when stats.json was last written (STATS_EVERY gate).
     return {"hourly": {}, "begun": {}, "sess": {}, "trans": {},
-            "since": None, "playsSince": {}}
+            "since": None, "playsSince": {}, "recent": [], "statsAt": 0}
 
 
 def _library_ids(path: Path | None) -> list[str] | None:
@@ -176,6 +185,8 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
                 state.setdefault("starts", [])
                 state.setdefault("since", None)
                 state.setdefault("playsSince", {})
+                state.setdefault("recent", [])
+                state.setdefault("statsAt", 0)
                 starts = state["starts"]
                 last_ts = 0.0
                 for raw in chunk[:end].decode("utf-8", "replace").splitlines():
@@ -202,6 +213,7 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
                         _history_play(state, ts, song, sess)
                         if state["since"] is not None and ts >= state["since"]:
                             state["playsSince"][song] = state["playsSince"].get(song, 0) + 1
+                        state["recent"].append([ts, song])
                     if kind == "play" and sess:
                         # One start per play, first in, first out.
                         for k, (sts, ssess, ssong) in enumerate(starts):
@@ -215,7 +227,8 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
                     state["starts"] = [s for s in starts if s[0] >= last_ts - START_MAX_AGE]
                 pos["offset"] += end
         state["updated"] = generated
-        _write_json(state_path, state)
+        recent = state["recent"][-50:]
+        state["recent"] = recent
 
         ids = _library_ids(library)
         plays, verified = state["plays"], state.get("verified", {})
@@ -224,7 +237,16 @@ def aggregate(log: Path, state_path: Path, public: Path, library: Path | None) -
             verified = {i: verified.get(i, 0) for i in ids}
         out = {"generated": generated, "plays": plays, "verified": verified}
         _write_json(public, out)
-        _write_json(public.with_name("stats.json"), _stats(state, ids, generated))
+        # The live log: newest first, times only, so the browser can count up by itself.
+        _write_json(public.with_name("recent.json"), {
+            "generated": generated,
+            "plays": [{"t": int(ts * 1000), "id": song} for ts, song in reversed(recent)],
+        })
+        # stats.json is the heavy one; it is rebuilt on a timer, never per request.
+        if generated // 1000 - state.get("statsAt", 0) >= STATS_EVERY:
+            state["statsAt"] = generated // 1000
+            _write_json(public.with_name("stats.json"), _stats(state, ids, generated))
+        _write_json(state_path, state)
         return state
 
 

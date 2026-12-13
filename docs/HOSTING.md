@@ -230,10 +230,16 @@ day. `sessionPlays` is the play total those visits account for — smaller than 
 the log predates session ids — and it is what the page divides by for plays per listener. Downloads
 are never published.
 
-`since` and `playsSince` bound the 30-second rate. `since` is the first play-start ever logged, and
-`playsSince` counts, per song, the plays at or after it. Plays before `since` cannot be rated — the
-site was not recording starts yet — and a play already means 30 seconds were reached, so the rate is
-`playsSince / begun`. It describes announced listens only and starts empty on a fresh log.
+`since` is the first play-start ever logged and `playsSince` counts, per song, the plays at or after
+it. The full-listen rate is `plays / (begun + (plays - playsSince))`: a play from before `since` has no
+recorded start, so it is counted once as an announced listen and once as a full listen; skips stay in
+`begun`, and the ratio is capped at 100% so a rewind cannot count twice. It is an estimate for the
+early era and exact from `since` onwards.
+
+`stats.json` is rebuilt at most every 300 s (`STATS_EVERY`) while `recent.json` is rewritten on every
+fold run (about a minute). nginx aliases both with `max-age=60`, so a request costs a file read, never
+a recalculation. `recent.json` holds the last 50 plays, newest first, as epoch-millisecond times only:
+the page counts the elapsed time up locally and refetches once a minute while visible.
 
 ### 7.2 Design: nginx log + a once-a-minute fold (no database, no extra daemon)
 

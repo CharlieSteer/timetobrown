@@ -84,6 +84,14 @@
 .brow .bar-all { background: var(--fg); border: 0; }
 .brows { border-top: 1px solid var(--line); }
 
+/* ---------- live log ---------- */
+.log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.prow { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+.prow img, .prow .blank { width: 40px; height: 40px; background: #111; object-fit: cover; }
+.prow .t { font-weight: 600; color: var(--fg); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.prow .t:hover { text-decoration: underline; }
+.prow .ago { font: 12px var(--mono); color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
 .empty { color: var(--dim); padding: 40px 0; font: 13px var(--mono); }
 .empty.tight { padding: 16px 0; }
 
