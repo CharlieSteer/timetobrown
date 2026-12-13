@@ -104,6 +104,8 @@
         <h2 id="h-when">When people listen</h2>
         <p class="lede">Plays by day of the week and hour, in your local time. Brighter is busier.</p>
         <div class="heat reveal" id="heat"></div>
+        <h3 class="tops-h">Busiest times</h3>
+        <ol class="tops" id="tops"></ol>
       </section>
 
       <section aria-labelledby="h-path">
@@ -319,6 +321,21 @@
       html += `<span class="d">${days[y]}</span>` + row.map((n, x) =>
         `<span class="c ${n ? "" : "zero"}" data-x="${x}" data-y="${y}" data-o="${n ? (0.14 + 0.86 * Math.sqrt(n / max)).toFixed(3) : 1}" data-tip="${days[y]} ${hours(x)}: ${n} plays"></span>`).join("");
     });
+    // The five busiest day/hour cells. Cells that tie share a rank and are listed together.
+    const full = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+    const byCount = new Map();
+    grid.forEach((row, y) => row.forEach((n, x) => {
+      if (!n) return;
+      const when = `${full[y]} ${hours(x)}`;
+      byCount.set(n, [...(byCount.get(n) || []), when]);
+    }));
+    $("tops").innerHTML = [...byCount.entries()]
+      .sort((a, b) => b[0] - a[0]).slice(0, 5)
+      .map(([n, when], i) => {
+        const joined = when.length < 3 ? when.join(" & ") : `${when.slice(0, -1).join(", ")} & ${when.at(-1)}`;
+        return `<li><span class="r">#${i + 1}:</span> <span class="n">${fmtN(n)} play${n === 1 ? "" : "s"}</span><span class="w"> — ${esc(joined)}</span></li>`;
+      }).join("") || `<li class="empty tight">No plays yet.</li>`;
+
     const host = $("heat");
     host.innerHTML = html;
     applyVars(host, ".c");
