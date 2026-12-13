@@ -200,7 +200,7 @@
     if (series.length > 14) opts.push(["14 days", 14]);
     if (series.length > 30) opts.push(["30 days", 30]);
     opts.push(["All", series.length]);
-    let sel = series.length > 30 ? 30 : series.length;
+    let sel = series.length > 14 ? 14 : series.length;
     if (opts.length === 1) sel = series.length;
     const box = $("range");
     const draw = (animate) => {
