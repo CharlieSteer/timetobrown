@@ -138,7 +138,7 @@ Every date and time on the page is Melbourne time (AEDT/AEST), whatever the view
 It reads `/api/stats.json` and `/api/recent.json`, which `ttb_counts.py aggregate` writes next to
 `plays.json`: the figures are rebuilt at most every five minutes, the live log every minute, and nginx
 serves both as plain files with a short cache — no request recalculates anything. Plays only;
-downloads are never published. The page isn't linked from the main page; the server routes `/stats`
+downloads are never published. A Stats button in the main page header links to it; the server routes `/stats`
 and both APIs (slopfactory nginx, see `docs/HOSTING.md` §7).
 
 ## Preview locally
