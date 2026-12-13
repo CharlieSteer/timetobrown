@@ -225,7 +225,7 @@ file recounts the whole log once.
 
 `stats.json` carries `plays`, `verified` and `begun` per song, `hourly` (song → hour → plays),
 `listenersByDay`, `sessionSizes`, `firstSong`, `transitions` and `sessionPlays`. A listener is one
-browser on one UTC day, keyed by `day:sid`, so `listenersByDay` counts a returning browser once per
+browser on one Melbourne day, keyed by `day:sid`, so `listenersByDay` counts a returning browser once per
 day. `sessionPlays` is the play total those visits account for — smaller than `plays`, because most of
 the log predates session ids — and it is what the page divides by for plays per listener. Downloads
 are never published.

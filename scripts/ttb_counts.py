@@ -57,6 +57,25 @@ STATS_EVERY = 300
 
 
 
+def melbourne_offset(ts: float) -> int:
+    """Seconds Melbourne is ahead of UTC at epoch `ts`: AEDT (+11) from the first Sunday of
+    October to the first Sunday of April, AEST (+10) otherwise. Written out so it needs no
+    tz database on the host."""
+    from datetime import datetime, timedelta, timezone
+    year = datetime.fromtimestamp(ts + 36000, timezone.utc).year
+
+    def switch(month: int) -> float:
+        d = datetime(year, month, 1, tzinfo=timezone.utc)
+        d += timedelta(days=(6 - d.weekday()) % 7)          # first Sunday
+        return (d - timedelta(hours=8)).timestamp()         # 02:00 AEST / 03:00 AEDT, in UTC
+    return 39600 if ts < switch(4) or ts >= switch(10) else 36000
+
+
+def melbourne_day(ts: float) -> int:
+    """The Melbourne calendar date of `ts`, as days since 1970-01-01."""
+    return int((ts + melbourne_offset(ts)) // 86400)
+
+
 def _write_json(path: Path, data: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
@@ -69,7 +88,7 @@ def _load_state(path: Path) -> dict:
     try:
         state = json.loads(path.read_text(encoding="utf-8"))
         if state.get("version") == 1:
-            if any(k not in state for k in ("hourly", "since", "recent")):
+            if any(k not in state for k in ("hourly", "since", "recent", "tz")):
                 # Written before history existed: recount the whole log to build it.
                 state["log"] = {"inode": None, "offset": 0}
                 state["plays"], state["downloads"], state["verified"], state["starts"] = {}, {}, {}, []
@@ -97,7 +116,8 @@ def _history() -> dict:
     # recent: the last plays, [[epoch, song], ...] oldest first, for the live log;
     # statsAt: epoch seconds when stats.json was last written (STATS_EVERY gate).
     return {"hourly": {}, "begun": {}, "sess": {}, "trans": {},
-            "since": None, "playsSince": {}, "recent": [], "statsAt": 0}
+            "since": None, "playsSince": {}, "recent": [], "statsAt": 0,
+            "tz": "Australia/Melbourne"}  # day numbers are Melbourne dates; no tz = recount
 
 
 def _library_ids(path: Path | None) -> list[str] | None:
@@ -116,9 +136,9 @@ def _history_play(state: dict, ts: float, song: str, sess: str | None) -> None:
     h[hour] = h.get(hour, 0) + 1
     if not sess:
         return
-    # A listener is one browser on one day, so the session key carries the day: a browser
+    # A listener is one browser on one Melbourne day, so the session key carries the day: a browser
     # that comes back tomorrow starts a new visit instead of extending yesterday's.
-    day = int(ts // 86400)
+    day = melbourne_day(ts)
     key = f"{day}:{sess.lower()}"
     cur = state["sess"].get(key)
     if cur is None:

@@ -15,6 +15,20 @@
   const DAY = 86400000;
   const fmtN = (n) => Math.round(n).toLocaleString("en-GB");
   const dayDate = (d) => new Date(d * DAY);
+  // Every date and time on this page is Melbourne time (AEDT in summer, AEST in winter),
+  // whatever the viewer's own clock says. A "day number" is the Melbourne calendar date
+  // counted as days since 1970-01-01, so dayDate() below shows it with timeZone UTC.
+  const TZ = "Australia/Melbourne";
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", weekday: "short" });
+  const memo = new Map();
+  const melb = (ms) => {
+    if (memo.has(ms)) return memo.get(ms);
+    const o = {};
+    for (const p of parts.formatToParts(new Date(ms))) o[p.type] = p.value;
+    const r = { day: Date.UTC(o.year, o.month - 1, o.day) / 86400000, hour: Number(o.hour), weekday: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(o.weekday.slice(0, 3)) };
+    memo.set(ms, r);
+    return r;
+  };
   const dayLabel = (d, long) => dayDate(d).toLocaleDateString("en-GB", { weekday: long ? "short" : undefined, day: "numeric", month: "short", timeZone: "UTC" });
   const niceMax = (v) => { v = Math.max(v, 1); const p = 10 ** Math.floor(Math.log10(v)); return ([1, 2, 5, 10].find((k) => k * p >= v)) * p; };
 
@@ -46,12 +60,12 @@
     const plays = new Map();
     for (const h of Object.values(stats.hourly || {})) {
       for (const [hr, n] of Object.entries(h)) {
-        const d = Math.floor(Number(hr) / 24);
+        const d = melb(Number(hr) * 3600000).day;
         plays.set(d, (plays.get(d) || 0) + n);
       }
     }
     const first = Math.min(...plays.keys());
-    const last = Math.floor(stats.generated / DAY);
+    const last = melb(stats.generated).day;
     const out = [];
     for (let d = first; d <= last; d++) out.push({ d, plays: plays.get(d) || 0, listeners: (stats.listenersByDay || {})[d] || 0 });
     return out;
@@ -67,14 +81,14 @@
     // reached 30 seconds. Skips stay in the denominator, replays are capped at 100%.
     const tracked = begun + Math.max(0, total - inWindow);
     const kept = tracked ? Math.min(1, total / tracked) : null;
-    const sinceLabel = stats.since ? new Date(stats.since).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
+    const sinceLabel = stats.since ? new Date(stats.since).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: TZ }) : "";
     // Plays the sessions account for: most of the log predates session ids, so this is
     // what an average visit really is.
     const inSessions = Number(stats.sessionPlays || 0) || total;
     const series = dailySeries();
     const named = (id) => (byId.get(id) || { title: id }).title;
 
-    $("updated").textContent = "Updated " + new Date(stats.generated).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    $("updated").textContent = "Updated " + new Date(stats.generated).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ, timeZoneName: "short" });
 
     $("main").innerHTML = `
       <section class="hero hero-first" aria-labelledby="h-hero">
@@ -91,7 +105,7 @@
           <div class="seg" id="range" role="group" aria-label="Time range"></div>
         </div>
         <div class="plot" id="hero-plot"></div>
-        <p class="note">A listener is one browser in one day. A play is 30 seconds of listening, or half the song if it's shorter. Days run on UTC.${sinceLabel ? ` The full-listen rate divides every play by the listens that announced themselves: skips lower it, and plays from before ${sinceLabel} — when nothing recorded a start — count as listens that were fully played.` : ""}</p>
+        <p class="note">A listener is one browser in one day. A play is 30 seconds of listening, or half the song if it's shorter. All times are Melbourne time.${sinceLabel ? ` The full-listen rate divides every play by the listens that announced themselves: skips lower it, and plays from before ${sinceLabel} — when nothing recorded a start — count as listens that were fully played.` : ""}</p>
       </section>
 
       <section aria-labelledby="h-songs">
@@ -102,7 +116,7 @@
 
       <section aria-labelledby="h-when">
         <h2 id="h-when">When people listen</h2>
-        <p class="lede">Plays by day of the week and hour, in your local time. Brighter is busier.</p>
+        <p class="lede">Plays by day of the week and hour, in Melbourne time. Brighter is busier.</p>
         <div class="heat reveal" id="heat"></div>
         <h3 class="tops-h">Busiest times</h3>
         <ol class="tops" id="tops"></ol>
@@ -309,8 +323,8 @@
     const grid = Array.from({ length: 7 }, () => new Array(24).fill(0));
     for (const h of Object.values(stats.hourly || {})) {
       for (const [hr, n] of Object.entries(h)) {
-        const d = new Date(Number(hr) * 3600000);
-        grid[(d.getDay() + 6) % 7][d.getHours()] += n;
+        const m = melb(Number(hr) * 3600000);
+        grid[m.weekday][m.hour] += n;
       }
     }
     const max = Math.max(...grid.flat(), 1);
