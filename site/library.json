@@ -12,6 +12,13 @@
       "songs": [
         "model-drop"
       ]
+    },
+    {
+      "id": "ttb-charlie",
+      "title": "TTB Charlie",
+      "songs": [
+        "logged-off"
+      ]
     }
   ],
   "songs": [
@@ -297,6 +304,21 @@
       "cover": "media/no-condiments/cover.jpg",
       "thumb": "media/no-condiments/thumb.jpg",
       "lyrics": "media/no-condiments/lyrics.md",
+      "sync": null
+    },
+    {
+      "id": "logged-off",
+      "title": "Logged Off",
+      "artist": "charlie",
+      "subtitle": "",
+      "release": "",
+      "visibility": "public",
+      "added": "2026-12-19T12:03:10Z",
+      "duration": 255.31,
+      "audio": "media/logged-off/logged-off.mp3",
+      "cover": "media/logged-off/cover.jpg",
+      "thumb": "media/logged-off/thumb.jpg",
+      "lyrics": "media/logged-off/lyrics.md",
       "sync": null
     }
   ]
